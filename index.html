@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion École </title>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            50: '#f0fdfa',
+            100: '#ccfbf1',
+            500: '#0d9488',
+            600: '#0f766e',
+            700: '#115e59',
+            900: '#134e4a',
+          },
+          slate: {
+            850: '#1e293b',
+            900: '#0f172a',
+          }
+        },
+        fontFamily: {
+          sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        }
+      }
+    }
+  }
+</script>
+<!-- Google Fonts Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(241, 245, 249, 0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.8); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 1); }
+
+  /* Effet Liquid Glass & Animations fluides */
+  .liquid-glass {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.8);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Effets de survol prononcés avec lueurs turquoise/émeraude */
+  .liquid-glass-hover:hover {
+    transform: translateY(-3px);
+    border-color: rgba(13, 148, 136, 0.4);
+    box-shadow: 0 12px 40px 0 rgba(13, 148, 136, 0.15), 0 0 20px 0 rgba(16, 185, 129, 0.1), inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .liquid-glass-dark {
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Squelettes de chargement animés (Skeleton screens) */
+  @keyframes shimmer {
+    0% { background-position: -200px 0; }
+    100% { background-position: calc(200px + 100%) 0; }
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(226, 232, 240, 0.6) 25%, rgba(241, 245, 249, 0.9) 37%, rgba(226, 232, 240, 0.6) 63%);
+    background-size: 400px 100%;
+    animation: shimmer 1.4s ease infinite;
+    border-radius: 0.75rem;
+  }
+
+  /* Éléments de fond décoratifs pour accentuer le verre liquide */
+  .bg-blob-1 {
+    position: absolute;
+    width: 350px;
+    height: 350px;
+    background: rgba(13, 148, 136, 0.12);
+    filter: blur(70px);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .bg-blob-2 {
+    position: absolute;
+    width: 350px;
+    height: 350px;
+    background: rgba(59, 130, 246, 0.08);
+    filter: blur(70px);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #recu-print, #fiche-print, #liste-print, #liste-classe-print { display: none; }
+  @media print {
+    @page { margin: 12mm; }
+    html, body { height: auto !important; overflow: visible !important; }
+    /* Un seul document d'impression doit être visible à la fois. */
+    body > * { display: none !important; }
+    #recu-print.print-active, #fiche-print.print-active, #liste-print.print-active, #liste-classe-print.print-active { display: block !important; }
+    #recu-print.print-active *, #fiche-print.print-active *, #liste-print.print-active *, #liste-classe-print.print-active * { display: revert; }
+    #recu-print.print-active, #fiche-print.print-active, #liste-print.print-active {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      max-height: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #fff !important;
+      overflow: visible !important;
+      z-index: auto !important;
+    }
+    #recu-print > div, #fiche-print > div, #liste-print > div {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 auto !important;
+    }
+    #recu-print table, #fiche-print table, #liste-print table { page-break-inside: auto; }
+    #recu-print tr, #fiche-print tr, #liste-print tr { page-break-inside: avoid; break-inside: avoid; }
+    #recu-print img, #fiche-print img, #liste-print img { max-width: 100% !important; }
+    /* Les listes de classe doivent pouvoir s'étendre sur plusieurs pages. */
+    #liste-classe-print.print-active {
+      display: block !important;
+      position: static !important;
+      width: auto !important;
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #fff !important;
+      overflow: visible !important;
+      z-index: auto !important;
+    }
+    #liste-classe-print > div { max-width: none !important; width: 100% !important; }
+    #liste-classe-print table { width: 100% !important; page-break-inside: auto; }
+    #liste-classe-print thead { display: table-header-group; }
+    #liste-classe-print tr { page-break-inside: avoid; break-inside: avoid; }
+    #liste-classe-print td, #liste-classe-print th { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="h-full bg-slate-100 text-slate-900 font-sans antialiased overflow-hidden relative">
+
+  <!-- Formes lumineuses d'arrière-plan pour l'effet Liquid Glass -->
+  <div class="bg-blob-1 top-10 left-1/4"></div>
+  <div class="bg-blob-2 bottom-10 right-1/4"></div>
+
+  <!-- Conteneur de Notifications Toast -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+<div id="app" class="flex h-full w-full relative z-10">
+  <!-- Sidebar moderne avec effet glass -->
+  <aside id="sidebar" class="w-64 bg-slate-900/90 backdrop-blur-xl text-slate-300 flex flex-col flex-shrink-0 border-r border-slate-800/80 shadow-2xl transition-all duration-300">
+    <!-- Logo & Nom de l'école -->
+    <div class="p-5 border-b border-slate-800/80 flex items-center gap-3">
+      <div id="sidebar-logo-badge" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-teal-400 text-white flex items-center justify-center font-bold text-sm shadow-inner flex-shrink-0 overflow-hidden">
+        ÉC
+      </div>
+      <div class="overflow-hidden">
+        <div id="sidebar-school-name" class="font-bold text-white text-base truncate tracking-tight">Mon École</div>
+        <div class="text-xs text-slate-400 font-medium tracking-wide uppercase">Administration</div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="nav" class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+      <!-- Rempli dynamiquement par JS -->
+    </nav>
+
+    <!-- Année Scolaire Selector -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+      <label for="annee-scolaire-select" class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Année Scolaire active</label>
+      <div class="relative">
+        <select id="annee-scolaire-select" onchange="changerAnneeScolaire(this.value)" class="w-full bg-slate-800/90 text-white border border-slate-700/80 text-xs rounded-xl px-3 py-2.5 font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 transition shadow-sm"></select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Zone Principale -->
+  <main id="main" class="flex-1 h-full overflow-y-auto p-8 lg:p-10 transition-all duration-300">
+    <!-- Contenu dynamique injecté ici -->
+  </main>
+</div>
+
+<!-- Zones d'impression cachées -->
+<div id="recu-print"></div>
+<div id="fiche-print"></div>
+<div id="liste-print"></div>
+<div id="liste-classe-print"></div>
+
+<script>
+const STORAGE_KEY = 'gestion_ecole_data_v1';
+const MOIS_SCOLAIRES = ['Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
+
+const MOIS_INDEX_MAP = {
+  'octobre': 9, 'novembre': 10, 'décembre': 11, 'decembre': 11,
+  'janvier': 0, 'février': 1, 'fevrier': 1, 'mars': 2, 'avril': 3, 'mai': 4, 'juin': 5
+};
+
+const MOIS_NOMS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+/* Moteur de recherche intelligent & normalisation */
+function normaliserTexte(str) {
+  if (!str) return '';
+  return str.toString()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // Supprime les accents
+    .replace(/[^a-z0-9\s]/g, " ")     // Nettoie la ponctuation
+    .replace(/\s+/g, ' ')            // Réduit les espaces multiples
+    .trim();
+}
+
+function rechercheIntelligente(texteRecherche, texteCible) {
+  if (!texteRecherche) return true;
+  const q = normaliserTexte(texteRecherche);
+  const cible = normaliserTexte(texteCible);
+  
+  if (cible.includes(q)) return true;
+
+  // Recherche multi-mots (tous les mots saisis doivent être présents dans la cible)
+  const motsRecherche = q.split(' ').filter(Boolean);
+  if (motsRecherche.length === 0) return true;
+
+  return motsRecherche.every(mot => cible.includes(mot));
+}
+
+/* Système de Notifications Toast Élégantes */
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  if(!container) return;
+  const toastId = 'toast-' + Date.now();
+  
+  const isSuccess = type === 'success';
+  const bgColors = isSuccess ? 'bg-emerald-900/90 text-emerald-100 border-emerald-500/30' : 'bg-rose-900/90 text-rose-100 border-rose-500/30';
+  const iconSvg = isSuccess 
+    ? `<svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`
+    : `<svg class="w-5 h-5 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>`;
+
+  const el = document.createElement('div');
+  el.id = toastId;
+  el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl border shadow-2xl transform translate-x-full opacity-0 transition-all duration-300 ease-out ${bgColors}`;
+  el.innerHTML = `
+    ${iconSvg}
+    <div class="text-sm font-medium tracking-wide">${message}</div>
+    <button onclick="document.getElementById('${toastId}').remove()" class="ml-3 text-white/60 hover:text-white transition">✕</button>
+  `;
+  container.appendChild(el);
+
+  requestAnimationFrame(() => {
+    el.classList.remove('translate-x-full', 'opacity-0');
+  });
+
+  setTimeout(() => {
+    if(document.getElementById(toastId)){
+      el.classList.add('translate-x-full', 'opacity-0');
+      setTimeout(() => el.remove(), 300);
+    }
+  }, 3500);
+}
+
+function getAnneeScolaireCouranteDefaut(){
+  const now = new Date();
+  const month = now.getMonth();
+  const year = now.getFullYear();
+  if(month >= 8){
+    return `${year}-${year+1}`;
+  } else {
+    return `${year-1}-${year}`;
+  }
+}
+
+let ANNEE_SCOLAIRE_ACTIVE = getAnneeScolaireCouranteDefaut();
+
+function toUpperCaseStr(str){ return str ? str.toUpperCase() : ''; }
+function capitalizeStr(str){
+  if(!str) return '';
+  return str.toLowerCase().replace(/(?:^|\s|-)\S/g, match => match.toUpperCase());
+}
+
+function loadDataFromObject(input){
+  let data = input;
+  if(!data){
+    data = {
+      ecole: { nom: 'Mon École Privée', adresse: '', telephone: '', email: '', prefixeRecu: 'REC', logo: '' },
+      classes: ['Petite Section','Moyenne Section','Grande Section','CP1','CP2','CE1','CE2'],
+      categories: ['Scolarité','Inscription','Cantine','Goûter','Garderie','Uniformes','Autres'],
+      anneesScolaires: [getAnneeScolaireCouranteDefaut()],
+      eleves: [],
+      paiements: [],
+      prochainNumeroRecu: 1,
+      prochainMatricule: 1,
+      matieres: ['Français','Mathématiques','Anglais','Histoire-Géographie','Sciences','Éducation civique','EPS'],
+      cloturesCaisse: [],
+      notationParClasse: {},
+      coefficients: {},
+      typesClasses: [
+        {id:'type1', nom:'Maternelle', systeme:'maternelle'},
+        {id:'type2', nom:'Primaire', systeme:'primaire'},
+        {id:'type3', nom:'Secondaire', systeme:'secondaire'}
+      ],
+      typeParClasse: {},
+      groupeParClasse: {},
+      ordreClasse: {},
+    };
+  }
+
+  if(!data.ecole || typeof data.ecole !== 'object') data.ecole = { nom:'Mon École Privée', adresse:'', telephone:'', email:'', prefixeRecu:'REC', logo:'' };
+  if(!Array.isArray(data.eleves)) data.eleves = [];
+  if(!Array.isArray(data.paiements)) data.paiements = [];
+  if(!Array.isArray(data.depenses)) data.depenses = [];
+  if(!Array.isArray(data.presences)) data.presences = [];
+  if(!Array.isArray(data.notes)) data.notes = [];
+  if(!Array.isArray(data.utilisateurs)) data.utilisateurs = [{id:'admin', nom:'Administrateur', role:'Administrateur', actif:true}];
+  if(!Array.isArray(data.journal)) data.journal = [];
+  if(!Array.isArray(data.matieres)) data.matieres = ['Français','Mathématiques','Anglais','Histoire-Géographie','Sciences','Éducation civique','EPS'];
+  if(!Array.isArray(data.cloturesCaisse)) data.cloturesCaisse = [];
+  if(!Array.isArray(data.classes)) data.classes = ['Petite Section','Moyenne Section','Grande Section','CP1','CP2','CE1','CE2'];
+  if(!data.notationParClasse || typeof data.notationParClasse !== 'object') data.notationParClasse = {};
+  if(!data.coefficients || typeof data.coefficients !== 'object') data.coefficients = {};
+  if(!Array.isArray(data.typesClasses) || data.typesClasses.length !== 3){
+    data.typesClasses = [
+      {id:'type1', nom:'Maternelle', systeme:'maternelle'},
+      {id:'type2', nom:'Primaire', systeme:'primaire'},
+      {id:'type3', nom:'Secondaire', systeme:'secondaire'}
+    ];
+  }else{
+    data.typesClasses = data.typesClasses.map((t,i)=>({
+      id: String(t?.id || `type${i+1}`),
+      nom: String(t?.nom || ['Maternelle','Primaire','Secondaire'][i] || `Catégorie ${i+1}`).trim() || `Catégorie ${i+1}`,
+      systeme: ['maternelle','primaire','secondaire'].includes(t?.systeme) ? t.systeme : (['maternelle','primaire','secondaire'][i] || 'primaire')
+    }));
+  }
+  if(!data.typeParClasse || typeof data.typeParClasse !== 'object') data.typeParClasse = {};
+  if(!data.groupeParClasse || typeof data.groupeParClasse !== 'object') data.groupeParClasse = {};
+  if(!data.ordreClasse || typeof data.ordreClasse !== 'object') data.ordreClasse = {};
+  data.classes.forEach(c => {
+    if(!data.typeParClasse[c]){
+      const legacySys = data.notationParClasse[c] || systemeNotationParDefaut(c);
+      const idx = legacySys==='maternelle' ? 0 : legacySys==='primaire' ? 1 : 2;
+      data.typeParClasse[c] = data.typesClasses[idx].id;
+    }
+    if(data.groupeParClasse[c] === undefined || data.groupeParClasse[c] === null) data.groupeParClasse[c] = '';
+    if(data.ordreClasse[c] === undefined) data.ordreClasse[c] = data.classes.indexOf(c) + 1;
+  });
+  // Migration des anciennes sauvegardes : le système de notation devient une propriété du type.
+  const usageParType = {};
+  data.classes.forEach(c=>{
+    const tid = data.typeParClasse[c];
+    const legacy = data.notationParClasse[c];
+    if(tid && legacy && !usageParType[tid]) usageParType[tid] = legacy;
+  });
+  data.typesClasses = data.typesClasses.map((t,i)=>{
+    const fallback = ['maternelle','primaire','secondaire'][i];
+    const sys = usageParType[t.id] || t.systeme || fallback;
+    return {...t, systeme: ['maternelle','primaire','secondaire'].includes(sys) ? sys : fallback};
+  });
+  // Identifiants stables des classes : compatibilité avec les anciennes sauvegardes.
+  // IMPORTANT : les nouvelles données utilisent les classeId comme clés de type/groupe/ordre.
+  // Il faut créer/migrer les classeId AVANT tout nettoyage, sinon les clés valides
+  // comme "cls_xxx" sont prises à tort pour des noms de classes et supprimées au rechargement.
+  if(!data.classeIds || typeof data.classeIds !== 'object') data.classeIds = {};
+  data.classes.forEach(c=>{
+    if(!data.classeIds[c]) data.classeIds[c] = 'cls_' + uid();
+    const cid=data.classeIds[c];
+    // Migration des anciennes clés basées sur le nom vers l'identifiant stable.
+    if(data.typeParClasse[c] && !data.typeParClasse[cid]) data.typeParClasse[cid]=data.typeParClasse[c];
+    if(data.groupeParClasse[c] !== undefined && data.groupeParClasse[cid] === undefined) data.groupeParClasse[cid]=data.groupeParClasse[c];
+    if(data.ordreClasse[c] !== undefined && data.ordreClasse[cid] === undefined) data.ordreClasse[cid]=Number(data.ordreClasse[c]) || (data.classes.indexOf(c)+1);
+  });
+  // Nettoyage après migration : conserver les clés correspondant soit à un nom historique,
+  // soit à un identifiant stable encore utilisé par une classe active.
+  const activeClassIds = new Set(data.classes.map(c=>data.classeIds[c]).filter(Boolean));
+  Object.keys(data.typeParClasse).forEach(k=>{ if(!data.classes.includes(k) && !activeClassIds.has(k)) delete data.typeParClasse[k]; });
+  Object.keys(data.groupeParClasse).forEach(k=>{ if(!data.classes.includes(k) && !activeClassIds.has(k)) delete data.groupeParClasse[k]; });
+  Object.keys(data.ordreClasse).forEach(k=>{ if(!data.classes.includes(k) && !activeClassIds.has(k)) delete data.ordreClasse[k]; });
+  // Chaque élève conserve l'identifiant de sa classe au moment de l'enregistrement.
+  // Cela évite qu'une classe supprimée puis recréée avec le même nom récupère les anciens élèves.
+  if(Array.isArray(data.eleves)) data.eleves.forEach(e=>{
+    if(!e.classeId && e.classe && data.classeIds[e.classe]) e.classeId = data.classeIds[e.classe];
+    if(!e.typeClasseId && e.classeId) e.typeClasseId = data.typeParClasse[e.classeId] || data.typeParClasse[e.classe];
+    if(e.groupeClasse === undefined && e.classeId) e.groupeClasse = data.groupeParClasse[e.classeId] || '';
+    if(!e.systemeNotation) {
+      const noteHistorique = data.notes.find(n=>n.eleveId===e.id && n.anneeScolaire===e.anneeScolaire && n.systemeNotation);
+      const tid = e.typeClasseId || (e.classeId ? data.typeParClasse[e.classeId] : data.typeParClasse[e.classe]);
+      const t = data.typesClasses.find(x=>x.id===tid);
+      e.systemeNotation = noteHistorique?.systemeNotation || t?.systeme || systemeNotationParDefaut(e.classe||'');
+    }
+  });
+  // Figer le système de notation historique sur chaque note existante.
+  if(Array.isArray(data.notes)) data.notes.forEach(n=>{
+    if(n.systemeNotation) return;
+    const e=data.eleves.find(x=>x.id===n.eleveId);
+    if(e){
+      const tid=e.typeClasseId || (e.classeId ? data.typeParClasse[e.classeId] : data.typeParClasse[e.classe]);
+      const t=data.typesClasses.find(x=>x.id===tid);
+      n.systemeNotation=t?.systeme || systemeNotationParDefaut(e.classe||'');
+      n.typeClasseId=tid;
+    }
+  });
+
+  data.matieres.forEach(m => {
+    if(data.coefficients[m] === undefined) data.coefficients[m] = 1;
+  });
+  if(!data.ecole.logo) data.ecole.logo = '';
+  if(!data.anneesScolaires || data.anneesScolaires.length === 0){
+    data.anneesScolaires = [getAnneeScolaireCouranteDefaut()];
+  }
+  if(!data.categories){
+    data.categories = ['Scolarité','Inscription','Cantine','Goûter','Garderie','Uniformes','Autres'];
+  }
+  if(!data.categories.includes('Scolarité')) data.categories.unshift('Scolarité');
+
+  data.eleves.forEach(e=>{
+    if(!e.anneeScolaire) e.anneeScolaire = getAnneeScolaireCouranteDefaut();
+    if(e.scolariteDue === undefined) e.scolariteDue = 0;
+    if(e.dateNaissance === undefined) e.dateNaissance = '';
+    if(e.lieuNaissance === undefined) e.lieuNaissance = '';
+    if(e.genre === undefined) e.genre = 'Garçon';
+
+    e.nom = toUpperCaseStr(e.nom);
+    e.prenom = capitalizeStr(e.prenom);
+    e.lieuNaissance = toUpperCaseStr(e.lieuNaissance);
+
+    if(e.statut !== 'en_attente' && e.statut !== 'inscrit' && e.statut !== 'archive'){
+      e.statut = (e.statut === 'actif') ? 'inscrit' : 'en_attente';
+    }
+  });
+
+  data.paiements.forEach(p=>{
+    if(!p.categorie) p.categorie = 'Scolarité';
+    if(!p.anneeScolaire) p.anneeScolaire = getAnneeScolaireCouranteDefaut();
+  });
+
+  return data;
+}
+
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let data;
+  if(raw){
+    try { data = JSON.parse(raw); } catch(e) { console.error('Données corrompues', e); }
+  }
+  return loadDataFromObject(data);
+}
+
+let DATA = loadData();
+if (DATA.ecole.seuilInscription === undefined) DATA.ecole.seuilInscription = 30000;
+DATA.schemaVersion = Math.max(Number(DATA.schemaVersion)||1, 2);
+let PAYMENT_INDEX = new Map();
+
+// Photos des élèves : stockées dans IndexedDB, pas dans localStorage.
+const PHOTO_DB_NAME = 'gestion_ecole_photos_v1';
+const PHOTO_STORE_NAME = 'photos';
+const PHOTO_CACHE = new Map();
+function openPhotoDB(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB) return reject(new Error('IndexedDB indisponible'));
+    const req=indexedDB.open(PHOTO_DB_NAME,1);
+    req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains(PHOTO_STORE_NAME)) req.result.createObjectStore(PHOTO_STORE_NAME); };
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error||new Error('Erreur IndexedDB'));
+  });
+}
+async function savePhotoToDB(photoId,dataUrl){
+  const db=await openPhotoDB();
+  await new Promise((resolve,reject)=>{const tx=db.transaction(PHOTO_STORE_NAME,'readwrite');tx.objectStore(PHOTO_STORE_NAME).put(dataUrl,photoId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Erreur photo'));});
+  db.close(); PHOTO_CACHE.set(photoId,dataUrl);
+}
+async function deletePhotoFromDB(photoId){
+  if(!photoId)return;
+  try{const db=await openPhotoDB();await new Promise((resolve,reject)=>{const tx=db.transaction(PHOTO_STORE_NAME,'readwrite');tx.objectStore(PHOTO_STORE_NAME).delete(photoId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(e){console.warn(e);}
+  PHOTO_CACHE.delete(photoId);
+}
+async function loadPhotoFromDB(photoId){
+  if(!photoId)return '';
+  if(PHOTO_CACHE.has(photoId))return PHOTO_CACHE.get(photoId);
+  try{const db=await openPhotoDB();const value=await new Promise((resolve,reject)=>{const tx=db.transaction(PHOTO_STORE_NAME,'readonly');const req=tx.objectStore(PHOTO_STORE_NAME).get(photoId);req.onsuccess=()=>resolve(req.result||'');req.onerror=()=>reject(req.error);});db.close();if(value)PHOTO_CACHE.set(photoId,value);return value;}catch(e){return '';}
+}
+async function preloadPhotos(){
+  const ids=DATA.eleves.map(e=>e.photoId).filter(Boolean);
+  await Promise.all(ids.map(loadPhotoFromDB));
+}
+function getPhotoSrc(e){ return (e?.photoId && PHOTO_CACHE.get(e.photoId)) || e?.photo || ''; }
+async function migrateLegacyPhotos(){
+  const legacy=DATA.eleves.filter(e=>e.photo && !e.photoId);
+  if(!legacy.length)return;
+  let changed=false;
+  for(const e of legacy){
+    try{const id='photo_'+e.id;await savePhotoToDB(id,e.photo);e.photoId=id;delete e.photo;changed=true;}catch(err){console.warn('Migration photo impossible',err);}
+  }
+  if(changed) save();
+}
+
+function enregistrerJournal(action, details=''){
+  DATA.journal = Array.isArray(DATA.journal) ? DATA.journal : [];
+  DATA.journal.unshift({id:uid(), date:new Date().toISOString(), action, details, utilisateur:'Administrateur'});
+  if(DATA.journal.length>1000) DATA.journal.length=1000;
+}
+
+function save(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+    return true;
+  } catch(err) {
+    console.error('Impossible de sauvegarder les données', err);
+    showToast('Sauvegarde impossible : stockage du navigateur plein ou indisponible.', 'error');
+    return false;
+  }
+}
+function fermerDerniereModal(){
+  const modals = document.querySelectorAll('.fixed');
+  if(modals.length) modals[modals.length-1].remove();
+}
+function snapshotData(){ return JSON.stringify(DATA); }
+function restoreSnapshot(snapshot){
+  try { DATA = loadDataFromObject(JSON.parse(snapshot)); rebuildPaymentIndex(); }
+  catch(err){ console.error('Restauration impossible', err); }
+}
+function getClasseId(classe){ return DATA.classeIds?.[classe] || null; }
+function eleveAppartientClasse(e, classe){
+  const id=getClasseId(classe);
+  return id ? e.classeId===id : e.classe===classe;
+}
+function payeParCategorie(eleveId, categorie, annee=ANNEE_SCOLAIRE_ACTIVE){
+  return PAYMENT_INDEX.get(`${annee}|${eleveId}|${categorie}`) || 0;
+}
+function scolaritePayee(eleveId, annee=ANNEE_SCOLAIRE_ACTIVE){ return payeParCategorie(eleveId, 'Scolarité', annee); }
+
+rebuildPaymentIndex();
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function escapeHTML(value){
+  return String(value ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function todayISO(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatFCFA(n){
+  n = Number(n)||0;
+  return new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' FCFA';
+}
+/* Index financier : évite de rescanner tous les paiements pour chaque élève. */
+function rebuildPaymentIndex(){
+  PAYMENT_INDEX = new Map();
+  for(const p of DATA.paiements || []){
+    if(p.annule) continue;
+    const key = `${p.anneeScolaire || ''}|${p.eleveId || ''}|${p.categorie || 'Scolarité'}`;
+    PAYMENT_INDEX.set(key, (PAYMENT_INDEX.get(key) || 0) + (Number(p.montant) || 0));
+  }
+}
+function scolariteDue(eleve){ return Number(eleve.scolariteDue)||0; }
+
+function getAbonnesAujourdhui(categorie){
+  const now = new Date();
+  const monthCurrent = now.getMonth();
+  const yearCurrent = now.getFullYear();
+  const elevesAbonnes = [];
+
+  const elevesAnnee = DATA.eleves.filter(e => e.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE && e.statut !== 'archive');
+
+  const paiementsParEleve = new Map();
+  for(const p of DATA.paiements){
+    if(p.annule || p.anneeScolaire !== ANNEE_SCOLAIRE_ACTIVE || p.categorie !== categorie) continue;
+    if(!paiementsParEleve.has(p.eleveId)) paiementsParEleve.set(p.eleveId, []);
+    paiementsParEleve.get(p.eleveId).push(p);
+  }
+
+  elevesAnnee.forEach(eleve => {
+    const paiements = paiementsParEleve.get(eleve.id) || [];
+    let abonneCeMois = false;
+    let moisPayes = [];
+
+    paiements.forEach(p => {
+      const match = p.motif ? p.motif.match(/Mois\s*:\s*([^()]+)/i) : null;
+      if(match){
+        const listMois = match[1].split(',').map(m => m.trim().toLowerCase());
+        listMois.forEach(mName => {
+          if(MOIS_INDEX_MAP[mName] !== undefined){
+            const mIdx = MOIS_INDEX_MAP[mName];
+            const pDate = new Date(p.date);
+            let year = pDate.getFullYear();
+            if(mIdx >= 9 && pDate.getMonth() < 6) year -= 1;
+            else if(mIdx < 6 && pDate.getMonth() >= 8) year += 1;
+
+            if(mIdx === monthCurrent && year === yearCurrent){
+              abonneCeMois = true;
+            }
+            moisPayes.push(`${MOIS_NOMS[mIdx]} ${year}`);
+          }
+        });
+      } else {
+        const pDate = new Date(p.date);
+        if(pDate.getMonth() === monthCurrent && pDate.getFullYear() === yearCurrent){
+          abonneCeMois = true;
+          moisPayes.push(`${MOIS_NOMS[monthCurrent]} ${yearCurrent}`);
+        }
+      }
+    });
+
+    if(abonneCeMois){
+      elevesAbonnes.push({ eleve, moisPayes: [...new Set(moisPayes)] });
+    }
+  });
+
+  return elevesAbonnes;
+}
+
+function verifierEtInscrireAutomatiquement(eleve){
+  if(!eleve) return;
+  const due = scolariteDue(eleve);
+  const paye = scolaritePayee(eleve.id);
+  if(due > 0 && paye >= Number(DATA.ecole.seuilInscription || 0) && eleve.statut === 'en_attente'){
+    eleve.statut = 'inscrit';
+  }
+}
+
+/* Navigation & Sélection d'Année */
+const PAGES = [
+  { id:'dashboard', label:'Tableau de bord', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 13a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>` },
+  { id:'eleves', label:'Élèves', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>` },
+  { id:'impayes', label:'Impayés', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M10.29 3.86l-8.18 14A2 2 0 003.84 21h16.32a2 2 0 001.73-3.14l-8.18-14a2 2 0 00-3.42 0z"/></svg>` },
+  { id:'notes', label:'Notes & Bulletins', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v6h6M8 13h8M8 17h6"/></svg>` },
+  { id:'admin', label:'Administration', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.34 1.88l.06.06-1.41 1.41-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.04 1.57V21h-2v-.48a1.7 1.7 0 00-1.04-1.57 1.7 1.7 0 00-1.88.34l-.06.06-1.41-1.41.06-.06A1.7 1.7 0 009.4 15a1.7 1.7 0 00-1.57-1.04H7v-2h.83A1.7 1.7 0 009.4 10a1.7 1.7 0 00-.34-1.88L9 8.06l1.41-1.41.06.06A1.7 1.7 0 0012.35 7a1.7 1.7 0 001.04-1.57V5h2v.48A1.7 1.7 0 0016.43 7a1.7 1.7 0 001.88-.34l.06-.06 1.41 1.41-.06.06A1.7 1.7 0 0019.4 10a1.7 1.7 0 001.57 1.04H21v2h-.48A1.7 1.7 0 0019.4 15z"/></svg>` },
+  { id:'paiements', label:'Paiements', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>` },
+  { id:'recus', label:'Reçus', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>` },
+  { id:'parametres', label:'Paramètres', icon:`<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>` },
+];
+let currentPage = 'dashboard';
+let pendingElevePhoto = '';
+
+function renderNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = PAGES.map(p => `
+    <button class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all duration-200 transform active:scale-[0.98] ${p.id===currentPage ? 'bg-gradient-to-r from-teal-600 to-teal-500 text-white shadow-lg shadow-teal-900/30' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}" onclick="goTo('${p.id}')">
+      ${p.icon}
+      <span>${p.label}</span>
+    </button>
+  `).join('');
+  
+  document.getElementById('sidebar-school-name').textContent = DATA.ecole.nom || 'Mon École';
+
+  const logoBadge = document.getElementById('sidebar-logo-badge');
+  if(DATA.ecole.logo){
+    logoBadge.innerHTML = `<img src="${DATA.ecole.logo}" alt="Logo" class="w-full h-full object-cover">`;
+  } else {
+    logoBadge.innerHTML = 'ÉG';
+  }
+
+  renderAnneeSelector();
+}
+
+function renderAnneeSelector(){
+  const select = document.getElementById('annee-scolaire-select');
+  if(!select) return;
+  if(!DATA.anneesScolaires.includes(ANNEE_SCOLAIRE_ACTIVE)){
+    DATA.anneesScolaires.push(ANNEE_SCOLAIRE_ACTIVE);
+    DATA.anneesScolaires.sort();
+  }
+  select.innerHTML = DATA.anneesScolaires.map(a => `
+    <option value="${a}" ${a===ANNEE_SCOLAIRE_ACTIVE?'selected':''}>${a}</option>
+  `).join('');
+}
+
+function changerAnneeScolaire(annee){
+  ANNEE_SCOLAIRE_ACTIVE = annee;
+  const main = document.getElementById('main');
+  main.innerHTML = `<div class="animate-fade-in space-y-6"><div class="skeleton h-10 w-1/3"></div><div class="grid grid-cols-4 gap-5"><div class="skeleton h-32"></div><div class="skeleton h-32"></div><div class="skeleton h-32"></div><div class="skeleton h-32"></div></div><div class="skeleton h-64"></div></div>`;
+  renderPage();
+}
+
+function goTo(page){
+  currentPage = page;
+  renderNav();
+  const main = document.getElementById('main');
+  main.innerHTML = `<div class="animate-fade-in space-y-6"><div class="skeleton h-10 w-1/4"></div><div class="grid grid-cols-4 gap-5"><div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div></div><div class="skeleton h-96"></div></div>`;
+  renderPage();
+}
+
+function renderPage(){
+  const main = document.getElementById('main');
+  let html = '';
+  if(currentPage==='dashboard') html = pageDashboard();
+  else if(currentPage==='eleves') html = pageEleves();
+  else if(currentPage==='impayes') html = pageImpayes();
+  else if(currentPage==='notes') html = pageNotes();
+  else if(currentPage==='admin') html = pageAdmin();
+  else if(currentPage==='paiements') html = pagePaiements();
+  else if(currentPage==='recus') html = pageRecus();
+  else if(currentPage==='parametres') html = pageParametres();
+  
+  main.innerHTML = `<div class="animate-fade-in">${html}</div>`;
+}
+
+/* Dashboard */
+function pageDashboard(){
+  const elevesAnnee = DATA.eleves.filter(e=>e.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE);
+  const totalEleves = elevesAnnee.filter(e=>e.statut==='inscrit').length;
+  const today = todayISO();
+
+  const paiementsAnnee = DATA.paiements.filter(p=>!p.annule && p.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE);
+  const recettesJour = paiementsAnnee.filter(p=>p.date.slice(0,10)===today).reduce((s,p)=>s+p.montant,0);
+  const moisActuel = today.slice(0,7);
+  const recettesMois = paiementsAnnee.filter(p=>p.date.slice(0,7)===moisActuel).reduce((s,p)=>s+p.montant,0);
+  const totalImpayesGlobal = elevesAnnee.reduce((s,e)=> s + Math.max(scolariteDue(e)-scolaritePayee(e.id,e.anneeScolaire),0), 0);
+  const nbPaiements = paiementsAnnee.length;
+
+  const parClasse = {};
+  elevesAnnee.filter(e=>e.statut==='inscrit').forEach(e=>{ parClasse[e.classe]=(parClasse[e.classe]||0)+1; });
+  const maxClasse = Math.max(1,...Object.values(parClasse));
+
+  const recettesParCategorie = {};
+  paiementsAnnee.filter(p=>p.date.slice(0,7)===moisActuel).forEach(p=>{
+    recettesParCategorie[p.categorie] = (recettesParCategorie[p.categorie]||0) + p.montant;
+  });
+  const maxCategorie = Math.max(1,...Object.values(recettesParCategorie));
+
+  const cantineAbonnes = getAbonnesAujourdhui('Cantine');
+  const gouterAbonnes = getAbonnesAujourdhui('Goûter');
+  const nomMoisActuel = MOIS_NOMS[new Date().getMonth()];
+
+  return `
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Tableau de bord</h1>
+      <p class="text-sm text-slate-500 mt-1">${DATA.ecole.nom} — Année Scolaire <span class="text-teal-600 font-semibold">${ANNEE_SCOLAIRE_ACTIVE}</span></p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+          <span>Élèves inscrits</span>
+          <span class="p-2.5 bg-teal-500/10 text-teal-600 rounded-2xl shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1z"/></svg></span>
+        </div>
+        <div class="text-3xl font-extrabold text-slate-900">${totalEleves}</div>
+      </div>
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+          <span>Recettes du jour</span>
+          <span class="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-2xl shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900">${formatFCFA(recettesJour)}</div>
+      </div>
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+          <span>Recettes du mois</span>
+          <span class="p-2.5 bg-blue-500/10 text-blue-600 rounded-2xl shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900">${formatFCFA(recettesMois)}</div>
+      </div>
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+          <span>Nombre de paiements</span>
+          <span class="p-2.5 bg-purple-500/10 text-purple-600 rounded-2xl shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span>
+        </div>
+        <div class="text-3xl font-extrabold text-slate-900">${nbPaiements}</div>
+      </div>
+    </div>
+
+    <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl mb-6 flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total des impayés (Scolarité uniquement - ${ANNEE_SCOLAIRE_ACTIVE})</div>
+        <div class="text-3xl font-extrabold text-rose-600 mt-1">${formatFCFA(totalImpayesGlobal)}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <h3 class="font-bold text-slate-900 text-base mb-5">Répartition par classe</h3>
+        ${Object.keys(parClasse).length===0 ? '<div class="text-center py-10 text-slate-400 text-sm">Aucun élève inscrit cette année.</div>' :
+          Object.entries(parClasse).map(([classe,n])=>`
+            <div class="mb-4">
+              <div class="flex justify-between text-sm font-medium mb-1 text-slate-700">
+                <span>${classe}</span>
+                <span class="font-bold text-slate-900">${n} élève${n>1?'s':''}</span>
+              </div>
+              <div class="w-full bg-slate-200/65 rounded-full h-2.5 overflow-hidden p-0.5">
+                <div class="bg-gradient-to-r from-teal-600 to-teal-400 h-full rounded-full transition-all duration-700 ease-out" style="width: ${(n/maxClasse*100)}%"></div>
+              </div>
+            </div>
+          `).join('')
+        }
+      </div>
+
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <h3 class="font-bold text-slate-900 text-base mb-1">Recettes du mois par catégorie</h3>
+        <p class="text-xs text-slate-400 mb-5">Scolarité, cantine, goûter, tenues, etc.</p>
+        ${Object.keys(recettesParCategorie).length===0 ? '<div class="text-center py-10 text-slate-400 text-sm">Aucune recette ce mois-ci.</div>' :
+          Object.entries(recettesParCategorie).sort((a,b)=>b[1]-a[1]).map(([cat,montant])=>`
+            <div class="mb-4">
+              <div class="flex justify-between text-sm font-medium mb-1 text-slate-700">
+                <span>${cat}</span>
+                <span class="font-bold text-slate-900 font-mono">${formatFCFA(montant)}</span>
+              </div>
+              <div class="w-full bg-slate-200/65 rounded-full h-2.5 overflow-hidden p-0.5">
+                <div class="bg-gradient-to-r from-teal-600 to-teal-400 h-full rounded-full transition-all duration-700 ease-out" style="width: ${(montant/maxCategorie*100)}%"></div>
+              </div>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex justify-between items-center mb-5">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Abonnés Cantine</h3>
+            <p class="text-xs text-slate-500">Mois de ${nomMoisActuel}</p>
+          </div>
+          <button onclick="imprimerListeAbonnes('Cantine')" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white/80 hover:bg-white text-slate-700 rounded-xl text-xs font-semibold shadow-sm transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Imprimer la liste
+          </button>
+        </div>
+        ${cantineAbonnes.length===0 ? '<div class="text-center py-8 text-slate-400 text-sm">Aucun abonné ce mois-ci.</div>' : `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200/60 text-[11px] font-bold text-slate-400 uppercase">
+                  <th class="py-3 px-4">Élève</th>
+                  <th class="py-3 px-4">Genre</th>
+                  <th class="py-3 px-4">Classe</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200/40 text-sm">
+                ${cantineAbonnes.map(item=>`
+                  <tr class="hover:bg-white/40 transition">
+                    <td class="py-3 px-4 font-semibold text-slate-800">${capitalizeStr(item.eleve.prenom)} ${toUpperCaseStr(item.eleve.nom)}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.eleve.genre||'—'}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.eleve.classe||'—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl">
+        <div class="flex justify-between items-center mb-5">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Abonnés Goûter</h3>
+            <p class="text-xs text-slate-500">Mois de ${nomMoisActuel}</p>
+          </div>
+          <button onclick="imprimerListeAbonnes('Goûter')" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white/80 hover:bg-white text-slate-700 rounded-xl text-xs font-semibold shadow-sm transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Imprimer la liste
+          </button>
+        </div>
+        ${gouterAbonnes.length===0 ? '<div class="text-center py-8 text-slate-400 text-sm">Aucun abonné ce mois-ci.</div>' : `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200/60 text-[11px] font-bold text-slate-400 uppercase">
+                  <th class="py-3 px-4">Élève</th>
+                  <th class="py-3 px-4">Genre</th>
+                  <th class="py-3 px-4">Classe</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200/40 text-sm">
+                ${gouterAbonnes.map(item=>`
+                  <tr class="hover:bg-white/40 transition">
+                    <td class="py-3 px-4 font-semibold text-slate-800">${capitalizeStr(item.eleve.prenom)} ${toUpperCaseStr(item.eleve.nom)}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.eleve.genre||'—'}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.eleve.classe||'—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+let impressionEnCours = false;
+
+function lancerImpressionConteneur(id){
+  const cible = document.getElementById(id);
+  if(!cible) return;
+
+  // Désactiver toute ancienne cible pour empêcher la superposition des impressions.
+  document.querySelectorAll('#recu-print, #fiche-print, #liste-print, #liste-classe-print')
+    .forEach(el => el.classList.remove('print-active'));
+  cible.classList.add('print-active');
+
+  const terminer = () => {
+    cible.classList.remove('print-active');
+    impressionEnCours = false;
+    window.removeEventListener('afterprint', terminer);
+  };
+
+  if(impressionEnCours){
+    terminer();
+  }
+  impressionEnCours = true;
+  window.addEventListener('afterprint', terminer, { once:true });
+
+  // Laisser le navigateur appliquer les styles @media print avant d'ouvrir la boîte d'impression.
+  requestAnimationFrame(() => setTimeout(() => window.print(), 50));
+}
+
+function imprimerListeAbonnes(categorie){
+  const abonnes = getAbonnesAujourdhui(categorie);
+  const nomMoisActuel = MOIS_NOMS[new Date().getMonth()];
+  const annee = new Date().getFullYear();
+  const logoHtml = DATA.ecole.logo ? `<img src="${DATA.ecole.logo}" style="max-height:50px;max-width:120px;object-fit:contain;margin-bottom:6px;"><br>` : '';
+
+  document.getElementById('liste-print').innerHTML = `
+    <div style="max-width:700px;margin:0 auto;font-family:Arial,sans-serif;color:#1A2333;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0E7C7B;padding-bottom:12px;margin-bottom:20px;">
+        <div>
+          ${logoHtml}
+          <h2 style="margin:0;font-size:20px;color:#0E7C7B;">${DATA.ecole.nom}</h2>
+          <p style="font-size:12px;color:#666;margin:4px 0 0;">${DATA.ecole.adresse||''}</p>
+        </div>
+        <div style="text-align:right;">
+          <h3 style="margin:0;font-size:16px;text-transform:uppercase;color:#3A4356;">Liste des Inscrits — ${categorie}</h3>
+          <p style="font-size:13px;margin:4px 0 0;">Année Scolaire : <b>${ANNEE_SCOLAIRE_ACTIVE}</b> | Mois : <b>${nomMoisActuel} ${annee}</b></p>
+        </div>
+      </div>
+
+      <p style="font-size:13px;margin-bottom:14px;">Total d'inscrits : <b>${abonnes.length}</b></p>
+
+      ${abonnes.length===0 ? '<p style="font-style:italic;">Aucun inscrit pour ce mois.</p>' : `
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:#F5F7FA;text-align:left;">
+              <th style="padding:8px;border:1px solid #E4E8EE;">N°</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Matricule</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Nom & Prénom</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Genre</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Classe</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Téléphone Parent</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${abonnes.map((item, idx)=>`
+              <tr>
+                <td style="padding:8px;border:1px solid #E4E8EE;width:30px;text-align:center;">${idx+1}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;font-family:monospace;">${item.eleve.matricule}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;font-weight:bold;">${toUpperCaseStr(item.eleve.nom)} ${capitalizeStr(item.eleve.prenom)}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${item.eleve.genre||'—'}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${item.eleve.classe||'—'}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${item.eleve.telephoneParent||'—'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `}
+
+      <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:12px;color:#666;">
+        <div>Date d'édition : ${new Date().toLocaleDateString('fr-FR')}</div>
+        <div style="text-align:right;">Signature et Cachet<br><br><br>___________________________</div>
+      </div>
+    </div>
+  `;
+  lancerImpressionConteneur('liste-print');
+}
+
+/* Élèves */
+let eleveSearch = '';
+let eleveClasseFiltre = '';
+let eleveStatutFiltre = '';
+let eleveGenreFiltre = '';
+let eleveGroupeFiltre = '';
+let eleveImpayeFiltre = false;
+let activeTags = []; // Gestion des tags rapides
+
+function toggleTagFilter(tag){
+  if(activeTags.includes(tag)){
+    activeTags = activeTags.filter(t => t !== tag);
+  } else {
+    activeTags.push(tag);
+  }
+  renderPageWithSkeleton();
+}
+
+function pageEleves(){
+  const filtered = DATA.eleves.filter(e => {
+    const du = scolariteDue(e);
+    const paye = scolaritePayee(e.id);
+    const reste = Math.max(du - paye, 0);
+
+    const texteRechercheCible = `${e.nom} ${e.prenom} ${e.matricule} ${e.lieuNaissance||''} ${e.telephoneParent||''}`;
+
+    // Vérification des filtres par tags actifs
+    const matchTags = activeTags.length === 0 || activeTags.every(tag => {
+      if(tag === 'Garçon') return e.genre === 'Garçon';
+      if(tag === 'Fille') return e.genre === 'Fille';
+      if(tag === 'Inscrit') return e.statut === 'inscrit';
+      if(tag === 'En attente') return e.statut === 'en_attente';
+      if(tag === 'Impayés') return reste > 0;
+      return true;
+    });
+
+    return (e.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE) && e.statut !== 'archive' &&
+      (!eleveSearch || rechercheIntelligente(eleveSearch, texteRechercheCible)) &&
+      (!eleveClasseFiltre || eleveAppartientClasse(e,eleveClasseFiltre)) &&
+      (!eleveStatutFiltre || e.statut===eleveStatutFiltre) &&
+      (!eleveGenreFiltre || e.genre===eleveGenreFiltre) &&
+      (!eleveGroupeFiltre || (e.groupeClasse||'')===eleveGroupeFiltre) &&
+      (!eleveImpayeFiltre || reste > 0) &&
+      matchTags;
+  });
+
+  const availableTags = ['Inscrit', 'En attente', 'Garçon', 'Fille', 'Impayés'];
+
+  return `
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Gestion des Élèves</h1>
+        <p class="text-sm text-slate-500 mt-1">${filtered.length} élève${filtered.length>1?'s':''} pour l'année <span class="text-teal-600 font-semibold">${ANNEE_SCOLAIRE_ACTIVE}</span></p>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <button onclick="openImpressionClasseModal()" class="inline-flex items-center gap-2 bg-white/80 hover:bg-white text-slate-700 font-semibold px-4 py-3 rounded-2xl shadow-sm transition-all duration-200 active:scale-95">
+          <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Imprimer liste par classe
+        </button>
+        <button onclick="openEleveModal()" class="inline-flex items-center gap-2 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white font-semibold px-5 py-3 rounded-2xl shadow-lg shadow-teal-600/25 transition-all duration-200 transform active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Nouvel élève
+        </button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="liquid-glass p-4 rounded-3xl flex flex-wrap gap-3 mb-4 shadow-sm">
+      <div class="flex-1 min-w-[240px] relative">
+        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </span>
+        <input id="eleve-search-input" placeholder="Recherche intelligente (nom, matricule, lieu…)" value="${eleveSearch}" oninput="handleSearchInput(this,'eleve')" class="w-full pl-10 pr-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+      </div>
+      <select onchange="eleveClasseFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Toutes les classes</option>
+        ${DATA.classes.map(c=>`<option value="${c}" ${eleveClasseFiltre===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <select onchange="eleveGenreFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Tous les genres</option>
+        <option value="Garçon" ${eleveGenreFiltre==='Garçon'?'selected':''}>Garçon</option>
+        <option value="Fille" ${eleveGenreFiltre==='Fille'?'selected':''}>Fille</option>
+      </select>
+      <select onchange="eleveStatutFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Tous les statuts</option>
+        <option value="inscrit" ${eleveStatutFiltre==='inscrit'?'selected':''}>Inscrit</option>
+        <option value="en_attente" ${eleveStatutFiltre==='en_attente'?'selected':''}>En attente</option>
+      </select>
+      <select onchange="eleveGroupeFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Tous les groupes</option>
+        ${[...new Set(DATA.classes.map(c=>getClasseId(c)?DATA.groupeParClasse[getClasseId(c)]:DATA.groupeParClasse[c]).filter(Boolean))].sort().map(g=>`<option value="${escapeHTML(g)}" ${eleveGroupeFiltre===g?'selected':''}>${escapeHTML(g)}</option>`).join('')}
+      </select>
+      <select onchange="eleveImpayeFiltre=(this.value==='impaye');renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Tous les soldes</option>
+        <option value="impaye" ${eleveImpayeFiltre?'selected':''}>Avec impayés uniquement</option>
+      </select>
+    </div>
+
+    <!-- Filtres Rapides par Tags -->
+    <div class="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Filtres rapides :</span>
+      ${availableTags.map(tag => {
+        const isActive = activeTags.includes(tag);
+        return `
+          <button onclick="toggleTagFilter('${tag}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 shadow-sm whitespace-nowrap ${isActive ? 'bg-teal-600 text-white shadow-teal-600/30' : 'bg-white/70 hover:bg-white text-slate-600 border border-slate-200/80'}">
+            ${isActive ? '✓ ' : '+ '} ${tag}
+          </button>
+        `;
+      }).join('')}
+      ${activeTags.length > 0 ? `
+        <button onclick="activeTags=[];renderPageWithSkeleton();" class="text-xs font-semibold text-rose-600 hover:text-rose-700 ml-2 underline">
+          Réinitialiser
+        </button>
+      ` : ''}
+    </div>
+
+    <!-- Table -->
+    <div class="liquid-glass rounded-3xl overflow-hidden shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-200/40 border-b border-slate-200/60 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-4 px-6">Matricule</th>
+              <th class="py-4 px-6">Élève</th>
+              <th class="py-4 px-6">Genre</th>
+              <th class="py-4 px-6">Né(e) le / à</th>
+              <th class="py-4 px-6">Classe</th>
+              <th class="py-4 px-6">Statut</th>
+              <th class="py-4 px-6 text-right">Scolarité due</th>
+              <th class="py-4 px-6 text-right">Payé</th>
+              <th class="py-4 px-6 text-right">Reste</th>
+              <th class="py-4 px-6 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/40 text-sm text-slate-700">
+            ${filtered.length===0 ? `<tr><td colspan="10" class="text-center py-12 text-slate-400">Aucun élève trouvé pour ${ANNEE_SCOLAIRE_ACTIVE}.</td></tr>` :
+              filtered.map(e=>{
+                const du = scolariteDue(e);
+                const paye = scolaritePayee(e.id);
+                const reste = Math.max(du-paye,0);
+                const dateN = e.dateNaissance ? new Date(e.dateNaissance).toLocaleDateString('fr-FR') : '—';
+                const lieuN = e.lieuNaissance ? `à ${toUpperCaseStr(e.lieuNaissance)}` : '';
+                const naissStr = (dateN !== '—' || lieuN) ? `${dateN}${lieuN}`.trim() : '—';
+                return `
+                  <tr class="hover:bg-white/60 transition duration-150">
+                    <td class="py-4 px-6 font-mono text-xs font-semibold text-slate-500">${e.matricule}</td>
+                    <td class="py-4 px-6 font-bold text-slate-900">${capitalizeStr(e.prenom)} ${toUpperCaseStr(e.nom)}</td>
+                    <td class="py-4 px-6 text-slate-600">${e.genre||'—'}</td>
+                    <td class="py-4 px-6 text-xs text-slate-500">${naissStr}</td>
+                    <td class="py-4 px-6 font-medium">${e.classe||'—'}</td>
+                    <td class="py-4 px-6">${statutBadge(e.statut)}</td>
+                    <td class="py-4 px-6 text-right font-mono text-xs">${formatFCFA(du)}</td>
+                    <td class="py-4 px-6 text-right font-mono text-xs text-emerald-600 font-semibold">${formatFCFA(paye)}</td>
+                    <td class="py-4 px-6 text-right font-mono text-xs font-bold ${reste>0?'text-rose-600':'text-emerald-600'}">${formatFCFA(reste)}</td>
+                    <td class="py-4 px-6 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button onclick="ouvrirDossierEleve('${e.id}')" title="Dossier élève" class="p-2 bg-white/80 hover:bg-teal-50 hover:text-teal-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 8h8M8 12h8M8 16h5"/></svg></button>
+                        <button onclick="imprimerCarteScolaire('${e.id}')" title="Carte scolaire" class="p-2 bg-white/80 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 9h18"/></svg></button>
+                        <button onclick="openReinscriptionModal('${e.id}')" title="Réinscrire" class="p-2 bg-white/80 hover:bg-teal-50 hover:text-teal-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                        <button onclick="printFicheIndividuelle('${e.id}')" title="Fiche individuelle" class="p-2 bg-white/80 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a1 1 0 100-2 1 1 0 000 2zm0 0h3"/></svg>
+                        </button>
+                        <button onclick="openFraisModal('${e.id}')" title="Détail financier" class="p-2 bg-white/80 hover:bg-purple-50 hover:text-purple-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </button>
+                        <button onclick="openEleveModal('${e.id}')" title="Modifier" class="p-2 bg-white/80 hover:bg-amber-50 hover:text-amber-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </button>
+                        <button onclick="openPaiementModalFor('${e.id}')" title="Encaisser" class="p-2 bg-white/80 hover:bg-emerald-50 hover:text-emerald-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </button>
+                        <button onclick="deleteEleve('${e.id}')" title="Supprimer" class="p-2 bg-white/80 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openImpressionClasseModal(){
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto animate-fade-in';
+  overlay.innerHTML = `
+    <div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-white/80 my-8">
+      <div class="flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/40">
+        <h3 class="font-bold text-slate-900 text-lg">Imprimer la liste par classe</h3>
+        <button onclick="this.closest('.fixed').remove()" class="p-2 hover:bg-slate-200/60 rounded-xl text-slate-400 hover:text-slate-700 transition">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-2">Sélectionnez la classe</label>
+          <select id="modal-select-classe" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+            ${DATA.classes.map(c=>`<option value="${c}">${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-200/60 bg-white/40">
+        <button onclick="this.closest('.fixed').remove()" class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-200/60 transition">Annuler</button>
+        <button onclick="executerImpressionClasse()" class="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-teal-600/25 transition active:scale-95">Imprimer</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function executerImpressionClasse(){
+  const select = document.getElementById('modal-select-classe');
+  if(!select) return;
+  const classeNom = select.value;
+  fermerDerniereModal();
+  imprimerListeParClasse(classeNom);
+}
+
+function imprimerListeParClasse(classeNom){
+  const elevesClasse = DATA.eleves.filter(e => e.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE && e.statut !== 'archive' && eleveAppartientClasse(e,classeNom)).sort((a,b) => a.nom.localeCompare(b.nom));
+  const logoHtml = DATA.ecole.logo ? `<img src="${DATA.ecole.logo}" style="max-height:55px;max-width:130px;object-fit:contain;margin-bottom:6px;"><br>` : '';
+
+  document.getElementById('liste-classe-print').innerHTML = `
+    <div style="max-width:700px;margin:0 auto;font-family:Arial,sans-serif;color:#1A2333;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0E7C7B;padding-bottom:12px;margin-bottom:20px;">
+        <div>
+          ${logoHtml}
+          <h2 style="margin:0;font-size:20px;color:#0E7C7B;">${DATA.ecole.nom}</h2>
+          <p style="font-size:12px;color:#666;margin:4px 0 0;">${DATA.ecole.adresse||''}</p>
+        </div>
+        <div style="text-align:right;">
+          <h3 style="margin:0;font-size:16px;text-transform:uppercase;color:#3A4356;">Liste de Classe — ${classeNom}</h3>
+          <p style="font-size:13px;margin:4px 0 0;">Année Scolaire : <b>${ANNEE_SCOLAIRE_ACTIVE}</b></p>
+        </div>
+      </div>
+
+      <p style="font-size:13px;margin-bottom:14px;">Effectif total : <b>${elevesClasse.length} élève${elevesClasse.length>1?'s':''}</b></p>
+
+      ${elevesClasse.length===0 ? '<p style="font-style:italic;">Aucun élève enregistré dans cette classe pour cette année.</p>' : `
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:#F5F7FA;text-align:left;">
+              <th style="padding:8px;border:1px solid #E4E8EE;width:40px;text-align:center;">N°</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Matricule</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Nom & Prénom</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Genre</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Statut</th>
+              <th style="padding:8px;border:1px solid #E4E8EE;">Téléphone Parent</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${elevesClasse.map((e, idx)=>`
+              <tr>
+                <td style="padding:8px;border:1px solid #E4E8EE;text-align:center;">${idx+1}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;font-family:monospace;">${e.matricule}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;font-weight:bold;">${toUpperCaseStr(e.nom)} ${capitalizeStr(e.prenom)}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${e.genre||'—'}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${e.statut==='inscrit'?'Inscrit':'En attente'}</td>
+                <td style="padding:8px;border:1px solid #E4E8EE;">${e.telephoneParent||'—'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `}
+
+      <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:12px;color:#666;">
+        <div>Date d'édition : ${new Date().toLocaleDateString('fr-FR')}</div>
+        <div style="text-align:right;">Signature et Cachet de la Direction<br><br><br>___________________________</div>
+      </div>
+    </div>
+  `;
+  lancerImpressionConteneur('liste-classe-print');
+}
+
+function renderPageWithSkeleton(){
+  const main = document.getElementById('main');
+  main.innerHTML = `<div class="animate-fade-in space-y-6"><div class="skeleton h-12 w-full"></div><div class="skeleton h-96 w-full"></div></div>`;
+  renderPage();
+}
+
+function statutBadge(statut){
+  const map = {
+    inscrit: ['Inscrit','bg-emerald-500/10 text-emerald-700 border-emerald-200'],
+    en_attente: ['En attente','bg-amber-500/10 text-amber-700 border-amber-200'],
+    archive: ['Archivé','bg-slate-100 text-slate-500 border-slate-200'],
+  };
+  const [label,cls] = map[statut] || [statut,'bg-slate-100 text-slate-600 border-slate-200'];
+  return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${cls}">${label}</span>`;
+}
+
+function openEleveModal(id){
+  const editing = id ? DATA.eleves.find(e=>e.id===id) : null;
+  const classeParDefaut = editing ? editing.classe : (eleveClasseFiltre || '');
+  pendingElevePhoto = editing?.photo || '';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto animate-fade-in';
+  overlay.innerHTML = `
+    <div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/80 my-8">
+      <div class="flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/40">
+        <h3 class="font-bold text-slate-900 text-lg">${editing?"Modifier l'élève":'Nouvel élève'}</h3>
+        <button onclick="this.closest('.fixed').remove()" class="p-2 hover:bg-slate-200/60 rounded-xl text-slate-400 hover:text-slate-700 transition">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="eleve-error"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Année Scolaire</label>
+          <input value="${editing?.anneeScolaire||ANNEE_SCOLAIRE_ACTIVE}" disabled class="w-full px-4 py-3 bg-slate-100/80 border border-slate-200/80 rounded-2xl text-sm font-medium text-slate-500 cursor-not-allowed">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nom *</label>
+            <input id="f-nom" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white" value="${toUpperCaseStr(editing?.nom||'')}">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Prénom *</label>
+            <input id="f-prenom" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white" value="${capitalizeStr(editing?.prenom||'')}">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Genre *</label>
+            <select id="f-genre" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              <option value="Garçon" ${!editing || editing?.genre==='Garçon'?'selected':''}>Garçon</option>
+              <option value="Fille" ${editing?.genre==='Fille'?'selected':''}>Fille</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Classe</label>
+            <select id="f-classe" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              <option value="">—</option>
+              ${DATA.classes.map(c=>`<option value="${c}" ${classeParDefaut===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Date de naissance</label>
+            <input id="f-date-naiss" type="date" value="${editing?.dateNaissance||''}" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Lieu de naissance</label>
+            <input id="f-lieu-naiss" placeholder="ex: OUAGADOUGOU" value="${toUpperCaseStr(editing?.lieuNaissance||'')}" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Statut</label>
+            <select id="f-statut" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              <option value="en_attente" ${!editing||editing?.statut==='en_attente'?'selected':''}>En attente</option>
+              <option value="inscrit" ${editing?.statut==='inscrit'?'selected':''}>Inscrit</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Téléphone parent</label>
+            <input id="f-tel" value="${editing?.telephoneParent||''}" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Parent / tuteur</label>
+            <input id="f-parent" value="${editing?.parent||''}" placeholder="Nom du parent" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Photo scolaire</label>
+            <input id="f-photo" type="file" accept="image/*" onchange="chargerPhotoEleve(this)" class="w-full px-3 py-2 bg-white/70 border border-slate-200/80 rounded-2xl text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Scolarité due (FCFA)</label>
+          <input id="f-due" type="number" min="0" value="${editing?.scolariteDue||''}" placeholder="ex: 500000" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Observations</label>
+          <textarea id="f-obs" rows="2" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">${editing?.observations||''}</textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-200/60 bg-white/40">
+        <button onclick="this.closest('.fixed').remove()" class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-200/60 transition">Annuler</button>
+        <button onclick="saveEleve('${id||''}')" class="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-teal-600/25 transition active:scale-95">${editing?'Enregistrer':'Créer'}</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function chargerPhotoEleve(input){
+  const file=input.files?.[0]; if(!file)return;
+  if(file.size > 5*1024*1024){ showToast('Photo trop volumineuse : maximum 5 Mo.','error'); input.value=''; return; }
+  if(!file.type.startsWith('image/')){showToast('Veuillez sélectionner une image.','error');return;}
+  if(file.size>2*1024*1024){showToast('Photo trop volumineuse : maximum 2 Mo.','error');input.value='';return;}
+  const reader=new FileReader(); reader.onload=()=>{pendingElevePhoto=reader.result; showToast('Photo chargée.');}; reader.readAsDataURL(file);
+}
+
+async function saveEleve(id){
+  const snapshot = snapshotData();
+  const nom = toUpperCaseStr(document.getElementById('f-nom').value.trim());
+  const prenom = capitalizeStr(document.getElementById('f-prenom').value.trim());
+  if(!nom || !prenom){
+    document.getElementById('eleve-error').innerHTML = `<div class="mb-4 p-3 bg-rose-50 text-rose-700 rounded-2xl text-xs font-semibold">Nom et prénom sont requis.</div>`;
+    showToast("Veuillez renseigner le nom et le prénom.", "error");
+    return;
+  }
+  const data = {
+    nom, prenom,
+    genre: document.getElementById('f-genre').value,
+    dateNaissance: document.getElementById('f-date-naiss').value,
+    lieuNaissance: toUpperCaseStr(document.getElementById('f-lieu-naiss').value.trim()),
+    classe: document.getElementById('f-classe').value,
+    classeId: getClasseId(document.getElementById('f-classe').value) || undefined,
+    typeClasseId: DATA.typeParClasse?.[getClasseId(document.getElementById('f-classe').value)] || DATA.typeParClasse?.[document.getElementById('f-classe').value],
+    systemeNotation: getSystemeNotation(document.getElementById('f-classe').value),
+    groupeClasse: DATA.groupeParClasse?.[getClasseId(document.getElementById('f-classe').value)] || DATA.groupeParClasse?.[document.getElementById('f-classe').value] || '',
+    statut: document.getElementById('f-statut').value,
+    telephoneParent: document.getElementById('f-tel').value.trim(),
+    parent: document.getElementById('f-parent')?.value.trim() || '',
+    photo: pendingElevePhoto || '',
+    scolariteDue: Number(document.getElementById('f-due').value)||0,
+    observations: document.getElementById('f-obs').value.trim(),
+  };
+
+  let targetEleve;
+  const photoData=data.photo;
+  delete data.photo;
+  if(id){
+    targetEleve = DATA.eleves.find(e=>e.id===id);
+    if(!targetEleve){ showToast('Élève introuvable.', 'error'); return; }
+    const classChanged = targetEleve.classeId !== data.classeId || targetEleve.classe !== data.classe;
+    const hasNotes = DATA.notes.some(n=>n.eleveId===targetEleve.id && n.anneeScolaire===targetEleve.anneeScolaire);
+    if(classChanged && hasNotes && !confirm(`Cet élève possède déjà des notes pour ${targetEleve.anneeScolaire}. Changer de classe/type peut modifier l'interprétation de ces notes. Continuer ?`)) return;
+    const oldTypeSnapshot=targetEleve.typeClasseId, oldGroupSnapshot=targetEleve.groupeClasse, oldSystemSnapshot=targetEleve.systemeNotation;
+    Object.assign(targetEleve, data);
+    if(hasNotes){ targetEleve.systemeNotation=oldSystemSnapshot || getSystemeNotation(targetEleve.classe); }
+    else { targetEleve.systemeNotation=getSystemeNotation(targetEleve.classe); }
+    if(!classChanged && hasNotes){ targetEleve.typeClasseId=oldTypeSnapshot; targetEleve.groupeClasse=oldGroupSnapshot; }
+    if(photoData){ targetEleve.photoId=targetEleve.photoId||('photo_'+targetEleve.id); await savePhotoToDB(targetEleve.photoId,photoData); }
+    delete targetEleve.photo;
+  } else {
+    const matricule = 'EL-' + new Date().getFullYear() + '-' + String(DATA.prochainMatricule++).padStart(4,'0');
+    targetEleve = { id: uid(), matricule, anneeScolaire: ANNEE_SCOLAIRE_ACTIVE, ...data };
+    if(photoData){ targetEleve.photoId='photo_'+targetEleve.id; await savePhotoToDB(targetEleve.photoId,photoData); }
+    DATA.eleves.push(targetEleve);
+  }
+
+  verifierEtInscrireAutomatiquement(targetEleve);
+
+  if(!save()){
+    restoreSnapshot(snapshot);
+    showToast('Élève non enregistré : la sauvegarde a échoué.', 'error');
+    return;
+  }
+  fermerDerniereModal();
+  renderPage();
+}
+
+function openReinscriptionModal(eleveId){
+  const eleve = DATA.eleves.find(e=>e.id===eleveId);
+  if(!eleve) return;
+
+  const parts = ANNEE_SCOLAIRE_ACTIVE.split('-');
+  let anneeSuivante = '';
+  if(parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])){
+    anneeSuivante = `${Number(parts[0])+1}-${Number(parts[1])+1}`;
+  } else {
+    const y = new Date().getFullYear();
+    anneeSuivante = `${y+1}-${y+2}`;
+  }
+
+  const currentOrder = Number(DATA.ordreClasse?.[eleve.classeId] ?? DATA.ordreClasse?.[eleve.classe] ?? DATA.classes.indexOf(eleve.classe)+1);
+  const progression = DATA.classes.map(c=>({c,id:getClasseId(c),ordre:Number(DATA.ordreClasse?.[getClasseId(c)] ?? DATA.ordreClasse?.[c] ?? DATA.classes.indexOf(c)+1)})).sort((a,b)=>a.ordre-b.ordre);
+  const next = progression.find(x=>x.ordre>currentOrder);
+  const classeSuivanteProposee = next?.c || eleve.classe;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto animate-fade-in';
+  overlay.innerHTML = `
+    <div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/80 my-8">
+      <div class="flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/40">
+        <h3 class="font-bold text-slate-900 text-lg">Réinscription — ${eleve.prenom} ${eleve.nom}</h3>
+        <button onclick="this.closest('.fixed').remove()" class="p-2 hover:bg-slate-200/60 rounded-xl text-slate-400 hover:text-slate-700 transition">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="reinscription-error"></div>
+        <div class="p-4 bg-white/60 rounded-2xl border border-slate-200/60 text-xs text-slate-600 shadow-sm">
+          Matricule : <b class="font-mono text-slate-900">${eleve.matricule}</b> | Classe actuelle (${ANNEE_SCOLAIRE_ACTIVE}) : <b class="text-slate-900">${eleve.classe||'—'}</b>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Année Scolaire Cible *</label>
+          <input id="r-annee" value="${anneeSuivante}" placeholder="ex: 2025-2026" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nouvelle Classe *</label>
+          <select id="r-classe" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+            ${DATA.classes.map(c=>`<option value="${c}" ${c===classeSuivanteProposee?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Scolarité due pour cette nouvelle année (FCFA)</label>
+          <input id="r-due" type="number" min="0" value="${eleve.scolariteDue||''}" placeholder="ex: 500000" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-mono">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Statut initial</label>
+          <select id="r-statut" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+            <option value="en_attente">En attente</option>
+            <option value="inscrit">Inscrit</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-200/60 bg-white/40">
+        <button onclick="this.closest('.fixed').remove()" class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-200/60 transition">Annuler</button>
+        <button onclick="confirmerReinscription('${eleve.id}')" class="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-teal-600/25 transition active:scale-95">Valider la Réinscription</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function confirmerReinscription(eleveId){
+  const original = DATA.eleves.find(e=>e.id===eleveId);
+  if(!original) return;
+
+  const anneeCible = document.getElementById('r-annee').value.trim();
+  const nouvelleClasse = document.getElementById('r-classe').value;
+  const nouvelleDue = Number(document.getElementById('r-due').value)||0;
+  const nouveauStatut = document.getElementById('r-statut').value;
+
+  if(!anneeCible){
+    document.getElementById('reinscription-error').innerHTML = `<div class="mb-4 p-3 bg-rose-50 text-rose-700 rounded-2xl text-xs font-semibold">Veuillez indiquer l'année scolaire cible.</div>`;
+    showToast("Veuillez indiquer l'année scolaire cible.", "error");
+    return;
+  }
+
+  const dejaExistant = DATA.eleves.find(e => e.matricule === original.matricule && e.anneeScolaire === anneeCible);
+  if(dejaExistant){
+    document.getElementById('reinscription-error').innerHTML = `<div class="mb-4 p-3 bg-rose-50 text-rose-700 rounded-2xl text-xs font-semibold">Cet élève est déjà enregistré pour l'année ${anneeCible}.</div>`;
+    showToast("Cet élève est déjà enregistré pour cette année.", "error");
+    return;
+  }
+
+  if(!DATA.anneesScolaires.includes(anneeCible)){
+    DATA.anneesScolaires.push(anneeCible);
+    DATA.anneesScolaires.sort();
+  }
+
+  const nouvelEleveAnnee = {
+    ...original,
+    id: uid(),
+    anneeScolaire: anneeCible,
+    classe: nouvelleClasse,
+    classeId: getClasseId(nouvelleClasse) || undefined,
+    typeClasseId: DATA.typeParClasse?.[getClasseId(nouvelleClasse)] || DATA.typeParClasse?.[nouvelleClasse],
+    systemeNotation: getSystemeNotation(nouvelleClasse),
+    groupeClasse: DATA.groupeParClasse?.[getClasseId(nouvelleClasse)] || DATA.groupeParClasse?.[nouvelleClasse] || '',
+    scolariteDue: nouvelleDue,
+    statut: nouveauStatut,
+    observations: original.observations ? `Réinscrit depuis ${original.anneeScolaire}. ` + original.observations : `Réinscrit depuis ${original.anneeScolaire}.`
+  };
+
+  const snapshot=snapshotData();
+  DATA.eleves.push(nouvelEleveAnnee);
+  if(!save()){
+    restoreSnapshot(snapshot);
+    showToast('Réinscription non enregistrée : sauvegarde impossible.', 'error');
+    return;
+  }
+
+  fermerDerniereModal();
+  showToast(`Réinscription de ${original.prenom} ${original.nom} réussie !`);
+  renderPage();
+}
+
+function deleteEleve(id){
+  const eleve = DATA.eleves.find(e=>e.id===id);
+  if(!eleve) return;
+  if(confirm(`Archiver l'élève ${capitalizeStr(eleve.prenom)} ${toUpperCaseStr(eleve.nom)} pour l'année ${eleve.anneeScolaire} ?\n\nSes paiements et notes seront conservés.`)){
+    const snapshot = snapshotData();
+    eleve.statut = 'archive';
+    enregistrerJournal('Élève archivé', `${eleve.matricule} — ${eleve.prenom} ${eleve.nom}`);
+    if(!save()){
+      restoreSnapshot(snapshot);
+      showToast('Archivage non enregistré : la sauvegarde a échoué.', 'error');
+      return;
+    }
+    showToast("Élève archivé avec succès.");
+    renderPage();
+  }
+}
+
+/* Fiche Individuelle */
+function printFicheIndividuelle(eleveId){
+  const e = DATA.eleves.find(x=>x.id===eleveId);
+  if(!e) return;
+
+  const du = scolariteDue(e);
+  const paye = scolaritePayee(eleveId, e.anneeScolaire);
+  const reste = Math.max(du-paye,0);
+  const dateN = e.dateNaissance ? new Date(e.dateNaissance).toLocaleDateString('fr-FR') : 'Non renseignée';
+  const lieuN = toUpperCaseStr(e.lieuNaissance) || 'Non renseigné';
+
+  const paiementsEleve = DATA.paiements.filter(p=>p.eleveId===eleveId && !p.annule && p.anneeScolaire === e.anneeScolaire).sort((a,b)=>a.date.localeCompare(b.date));
+  const logoHtml = DATA.ecole.logo ? `<img src="${DATA.ecole.logo}" style="max-height:55px;max-width:130px;object-fit:contain;margin-bottom:6px;"><br>` : '';
+
+  document.getElementById('fiche-print').innerHTML = `
+    <div style="max-width:700px;margin:0 auto;font-family:Arial,sans-serif;color:#1A2333;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0E7C7B;padding-bottom:12px;margin-bottom:20px;">
+        <div>
+          ${logoHtml}
+          <h2 style="margin:0;font-size:20px;color:#0E7C7B;">${DATA.ecole.nom}</h2>
+          <p style="font-size:12px;color:#666;margin:4px 0 0;">${DATA.ecole.adresse||''}</p>
+          <p style="font-size:12px;color:#666;margin:0;">${[DATA.ecole.telephone,DATA.ecole.email].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div style="text-align:right;">
+          <h3 style="margin:0;font-size:16px;text-transform:uppercase;color:#3A4356;">Fiche Individuelle Élève</h3>
+          <p style="font-size:13px;margin:2px 0;">Année Scolaire : <b>${e.anneeScolaire}</b></p>
+          <p style="font-family:monospace;font-size:13px;margin:2px 0 0;">Matricule : <b>${e.matricule}</b></p>
+        </div>
+      </div>
+
+      <div style="background:#F5F7FA;padding:14px;border-radius:6px;margin-bottom:20px;">
+        <h4 style="margin:0 0 10px 0;font-size:14px;border-bottom:1px solid #E4E8EE;padding-bottom:4px;color:#0A5D5C;">1. État Civil & Scolarité</h4>
+        <table style="width:100%;font-size:13px;border-collapse:collapse;">
+          <tr>
+            <td style="padding:4px 0;"><b>Nom & Prénom :</b> ${toUpperCaseStr(e.nom)} ${capitalizeStr(e.prenom)}</td>
+            <td style="padding:4px 0;"><b>Genre :</b> ${e.genre||'—'}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;"><b>Classe :</b> ${e.classe||'—'}</td>
+            <td style="padding:4px 0;"><b>Statut :</b> ${e.statut==='inscrit'?'Inscrit':'En attente'}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;"><b>Date de naissance :</b> ${dateN}</td>
+            <td style="padding:4px 0;"><b>Lieu de naissance :</b> ${lieuN}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:4px 0;"><b>Téléphone parent :</b> ${e.telephoneParent||'—'}</td>
+          </tr>
+          ${e.observations ? `<tr><td colspan="2" style="padding:4px 0;"><b>Observations :</b> ${e.observations}</td></tr>` : ''}
+        </table>
+      </div>
+
+      <div style="background:#F5F7FA;padding:14px;border-radius:6px;margin-bottom:20px;">
+        <h4 style="margin:0 0 10px 0;font-size:14px;border-bottom:1px solid #E4E8EE;padding-bottom:4px;color:#0A5D5C;">2. Résumé Financier (Scolarité ${e.anneeScolaire})</h4>
+        <table style="width:100%;font-size:13px;border-collapse:collapse;text-align:left;">
+          <tr>
+            <td style="padding:4px 0;"><b>Montant Total Dû :</b> ${formatFCFA(du)}</td>
+            <td style="padding:4px 0;"><b>Total Payé :</b> <span style="color:#1F9254;">${formatFCFA(paye)}</span></td>
+            <td style="padding:4px 0;"><b>Reste à Payer :</b> <span style="color:${reste>0?'#D5382E':'#1F9254'};font-weight:bold;">${formatFCFA(reste)}</span></td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <h4 style="margin:0 0 10px 0;font-size:14px;border-bottom:1px solid #E4E8EE;padding-bottom:4px;color:#0A5D5C;">3. Historique des Versements (${e.anneeScolaire})</h4>
+        ${paiementsEleve.length===0 ? '<p style="font-size:13px;color:#666;font-style:italic;">Aucun versement enregistré pour cette année.</p>' : `
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="background:#E4E8EE;text-align:left;">
+                <th style="padding:6px;">N° Reçu</th>
+                <th style="padding:6px;">Date</th>
+                <th style="padding:6px;">Catégorie</th>
+                <th style="padding:6px;">Mode</th>
+                <th style="padding:6px;text-align:right;">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paiementsEleve.map(p=>`
+                <tr style="border-bottom:1px solid #E4E8EE;">
+                  <td style="padding:6px;font-family:monospace;">${p.numero}</td>
+                  <td style="padding:6px;">${new Date(p.date).toLocaleDateString('fr-FR')}</td>
+                  <td style="padding:6px;">${p.categorie}</td>
+                  <td style="padding:6px;">${p.mode}</td>
+                  <td style="padding:6px;text-align:right;font-family:monospace;font-weight:bold;">${formatFCFA(p.montant)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:12px;color:#666;">
+        <div>Date d'édition : ${new Date().toLocaleDateString('fr-FR')}</div>
+        <div style="text-align:right;">Signature et Cachet de l'établissement<br><br><br>___________________________</div>
+      </div>
+    </div>
+  `;
+  lancerImpressionConteneur('fiche-print');
+}
+
+/* Détail financier */
+function openFraisModal(eleveId){
+  const e = DATA.eleves.find(x=>x.id===eleveId);
+  if(!e) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto animate-fade-in';
+
+  const du = scolariteDue(e);
+  const paye = scolaritePayee(eleveId, e.anneeScolaire);
+  const reste = Math.max(du-paye,0);
+
+  const autresParCategorie = {};
+  DATA.paiements.filter(p=>p.eleveId===eleveId && !p.annule && p.categorie!=='Scolarité' && p.anneeScolaire===e.anneeScolaire).forEach(p=>{
+    autresParCategorie[p.categorie] = (autresParCategorie[p.categorie]||0) + p.montant;
+  });
+
+  const dateN = e.dateNaissance ? new Date(e.dateNaissance).toLocaleDateString('fr-FR') : '';
+  const lieuN = toUpperCaseStr(e.lieuNaissance) || '';
+  const infosNaiss = (dateN || lieuN) ? `${dateN} ${lieuN ? 'à ' + lieuN : ''}`.trim() : 'Non renseignée';
+
+  overlay.innerHTML = `
+    <div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border border-white/80 my-8">
+      <div class="flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/40">
+        <h3 class="font-bold text-slate-900 text-lg">Détail financier — ${capitalizeStr(e.prenom)} ${toUpperCaseStr(e.nom)} (${e.anneeScolaire})</h3>
+        <button onclick="this.closest('.fixed').remove()" class="p-2 hover:bg-slate-200/60 rounded-xl text-slate-400 hover:text-slate-700 transition">✕</button>
+      </div>
+      <div class="p-6 space-y-6">
+        <div class="p-4 bg-white/60 rounded-2xl border border-slate-200/60 text-xs text-slate-600 flex flex-wrap gap-4 shadow-sm">
+          <div><b>Genre :</b> ${e.genre||'—'}</div>
+          <div><b>Naissance :</b> ${infosNaiss}</div>
+          <div><b>Classe :</b> ${e.classe||'—'}</div>
+          <div><b>Statut :</b> ${statutBadge(e.statut)}</div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Scolarité (${e.anneeScolaire})</h4>
+          <div class="grid grid-cols-3 gap-4 bg-white/60 p-4 rounded-2xl border border-slate-200/60 font-mono text-sm shadow-sm">
+            <div><span class="text-xs text-slate-500 block mb-1">Dû</span><b>${formatFCFA(du)}</b></div>
+            <div><span class="text-xs text-slate-500 block mb-1">Payé</span><b class="text-emerald-600">${formatFCFA(paye)}</b></div>
+            <div><span class="text-xs text-slate-500 block mb-1">Reste</span><b class="${reste>0?'text-rose-600':'text-emerald-600'}">${formatFCFA(reste)}</b></div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Autres paiements de l'année</h4>
+          ${Object.keys(autresParCategorie).length===0 ? `<div class="text-sm text-slate-400 py-2">Aucun autre paiement enregistré.</div>` : `
+            <div class="space-y-2">
+              ${Object.entries(autresParCategorie).map(([cat,montant])=>`
+                <div class="flex justify-between items-center p-3 bg-white/60 rounded-2xl border border-slate-200/60 text-sm font-medium shadow-sm">
+                  <span class="text-slate-700">${cat}</span>
+                  <span class="font-mono text-emerald-600 font-bold">${formatFCFA(montant)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Historique des paiements de l'année</h4>
+          ${(() => {
+            const rows = DATA.paiements.filter(p=>p.eleveId===eleveId && p.anneeScolaire===e.anneeScolaire).sort((a,b)=>b.date.localeCompare(a.date));
+            if(rows.length===0) return `<div class="text-sm text-slate-400 py-2">Aucun paiement enregistré pour cette année.</div>`;
+            return `
+              <div class="border border-slate-200/60 rounded-2xl overflow-hidden bg-white/60 shadow-sm">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead><tr class="bg-slate-200/40 border-b border-slate-200/60 text-slate-400 font-bold uppercase"><th class="p-3">Reçu</th><th class="p-3">Catégorie</th><th class="p-3">Date</th><th class="p-3 text-right">Montant</th></tr></thead>
+                  <tbody class="divide-y divide-slate-200/40">${rows.map(p=>`
+                    <tr class="${p.annule?'opacity-50':''}">
+                      <td class="p-3 font-mono font-semibold">${p.numero}</td>
+                      <td class="p-3 font-medium">${p.categorie}${p.motif?`<br><span class="text-[11px] text-slate-400">${p.motif}</span>`:''}</td>
+                      <td class="p-3 text-slate-500">${new Date(p.date).toLocaleDateString('fr-FR')}</td>
+                      <td class="p-3 text-right font-mono font-bold">${formatFCFA(p.montant)}</td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          })()}
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-200/60 bg-white/40 flex-wrap">
+        <button onclick="this.closest('.fixed').remove()" class="px-4 py-2.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition">Fermer</button>
+        <button onclick="this.closest('.fixed').remove();openReinscriptionModal('${eleveId}')" class="px-4 py-2.5 bg-white/80 hover:bg-white text-slate-700 rounded-2xl text-xs font-semibold shadow-sm transition active:scale-95">🔄 Réinscrire</button>
+        <button onclick="printFicheIndividuelle('${eleveId}')" class="px-4 py-2.5 bg-white/80 hover:bg-white text-slate-700 rounded-2xl text-xs font-semibold shadow-sm transition active:scale-95">🪪 Imprimer</button>
+        <button onclick="this.closest('.fixed').remove();openPaiementModalFor('${eleveId}')" class="px-4 py-2.5 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-2xl text-xs font-semibold shadow-md shadow-teal-600/20 transition active:scale-95">Encaisser</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+/* Paiements */
+let paiementSearch = '';
+let paiementClasseFiltre = '';
+let paiementCategorieFiltre = '';
+
+function pagePaiements(){
+  const rows = [...DATA.paiements].filter(p=>{
+    const e = DATA.eleves.find(x=>x.id===p.eleveId);
+    const dateFr = new Date(p.date).toLocaleDateString('fr-FR');
+    const haystack = `${p.numero} ${e ? e.nom + ' ' + e.prenom + ' ' + e.matricule : ''} ${p.date} ${dateFr} ${p.categorie} ${p.mode} ${p.motif||''}`;
+
+    return (p.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE) &&
+           (!paiementSearch || rechercheIntelligente(paiementSearch, haystack)) &&
+           (!paiementClasseFiltre || eleveAppartientClasse(e,paiementClasseFiltre)) &&
+           (!paiementCategorieFiltre || p.categorie===paiementCategorieFiltre);
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+
+  return `
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Gestion des Paiements</h1>
+        <p class="text-sm text-slate-500 mt-1">${rows.length} paiement${rows.length>1?'s':''} pour l'année <span class="text-teal-600 font-semibold">${ANNEE_SCOLAIRE_ACTIVE}</span></p>
+      </div>
+      <button onclick="openPaiementModalFor()" class="inline-flex items-center gap-2 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white font-semibold px-5 py-3 rounded-2xl shadow-lg shadow-teal-600/25 transition-all duration-200 transform active:scale-95">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Encaisser un paiement
+      </button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="liquid-glass p-4 rounded-3xl flex flex-wrap gap-3 mb-6 shadow-sm">
+      <div class="flex-1 min-w-[240px] relative">
+        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </span>
+        <input id="paiement-search-input" placeholder="Recherche intelligente (élève, montant, mode, reçu…)" value="${paiementSearch}" oninput="handleSearchInput(this,'paiement')" class="w-full pl-10 pr-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+      </div>
+      <select onchange="paiementClasseFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Toutes les classes</option>
+        ${DATA.classes.map(c=>`<option value="${c}" ${paiementClasseFiltre===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <select onchange="paiementCategorieFiltre=this.value;renderPageWithSkeleton();" class="bg-white/70 border border-slate-200/80 text-slate-700 text-sm rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <option value="">Toutes les catégories</option>
+        ${DATA.categories.map(c=>`<option value="${c}" ${paiementCategorieFiltre===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="liquid-glass rounded-3xl overflow-hidden shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-200/40 border-b border-slate-200/60 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-4 px-6">Reçu</th>
+              <th class="py-4 px-6">Élève</th>
+              <th class="py-4 px-6">Classe</th>
+              <th class="py-4 px-6">Catégorie</th>
+              <th class="py-4 px-6">Date</th>
+              <th class="py-4 px-6">Mode</th>
+              <th class="py-4 px-6 text-right">Montant</th>
+              <th class="py-4 px-6 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/40 text-sm text-slate-700">
+            ${rows.length===0 ? `<tr><td colspan="8" class="text-center py-12 text-slate-400">Aucun paiement trouvé pour l'année ${ANNEE_SCOLAIRE_ACTIVE}.</td></tr>` :
+              rows.map(p=>{
+                const e = DATA.eleves.find(x=>x.id===p.eleveId);
+                return `
+                  <tr class="hover:bg-white/60 transition duration-150 ${p.annule?'opacity-50':''}">
+                    <td class="py-4 px-6 font-mono text-xs font-semibold text-slate-500">${p.numero}</td>
+                    <td class="py-4 px-6 font-bold text-slate-900">${e ? capitalizeStr(e.prenom)+' '+toUpperCaseStr(e.nom) : 'Élève supprimé'}</td>
+                    <td class="py-4 px-6 font-medium">${e?.classe||'—'}</td>
+                    <td class="py-4 px-6 font-medium text-slate-700">${p.categorie||'—'}</td>
+                    <td class="py-4 px-6 text-xs text-slate-500">${new Date(p.date).toLocaleString('fr-FR')}</td>
+                    <td class="py-4 px-6"><span class="px-2.5 py-1 bg-white/80 rounded-lg text-xs font-medium text-slate-600 shadow-sm">${p.mode}</span></td>
+                    <td class="py-4 px-6 text-right font-mono text-xs font-bold text-emerald-600">${formatFCFA(p.montant)}</td>
+                    <td class="py-4 px-6 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button onclick="printRecu('${p.id}')" title="Voir le reçu" class="p-2 bg-white/80 hover:bg-teal-50 hover:text-teal-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </button>
+                        ${!p.annule?`
+                          <button onclick="annulerPaiement('${p.id}')" title="Annuler le paiement" class="p-2 bg-white/80 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                          </button>
+                        `:''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openPaiementModalFor(eleveId){
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto animate-fade-in';
+  const eleveInitial = eleveId ? DATA.eleves.find(e=>e.id===eleveId) : null;
+  overlay.innerHTML = `
+    <div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/80 my-8">
+      <div class="flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/40">
+        <h3 class="font-bold text-slate-900 text-lg">Encaisser un paiement (${ANNEE_SCOLAIRE_ACTIVE})</h3>
+        <button onclick="this.closest('.fixed').remove()" class="p-2 hover:bg-slate-200/60 rounded-xl text-slate-400 hover:text-slate-700 transition">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="paiement-error"></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Classe</label>
+            <select id="p-classe-filter" onchange="filterPaiementEleves()" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              <option value="">Toutes les classes</option>
+              ${DATA.classes.map(c=>`<option value="${c}" ${eleveInitial?.classe===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Élève *</label>
+            <select id="p-eleve" onchange="updatePaiementSituation()" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Catégorie *</label>
+            <select id="p-categorie" onchange="updatePaiementSituation()" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              ${DATA.categories.map(c=>`<option value="${c}">${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Mode de paiement</label>
+            <select id="p-mode" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+              <option>Espèces</option><option>Orange Money</option><option>Moov Money</option>
+              <option>Virement</option><option>Chèque</option><option>Carte</option><option>Autre</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="p-mois-container" style="display:none;">
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-2">Mois d'abonnement concerné(s) (d'octobre à juin)</label>
+          <div class="grid grid-cols-3 gap-2 bg-white/60 p-3 rounded-2xl border border-slate-200/80 shadow-sm">
+            ${MOIS_SCOLAIRES.map(m=>`
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer p-1">
+                <input type="checkbox" class="cb-mois rounded text-teal-600 focus:ring-teal-500" value="${m}"> ${m}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <div id="p-situation" class="text-xs text-slate-600 bg-white/60 rounded-2xl p-4 border border-slate-200/60 shadow-sm"></div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Montant versé (FCFA) *</label>
+            <input id="p-montant" type="number" min="1" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-mono">
+          </div>
+          <div id="p-due-field" style="display:none;">
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Montant total dû</label>
+            <input id="p-due" type="number" min="0" placeholder="ex: 30000" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Note / Observation</label>
+          <input id="p-motif" placeholder="ex: Règlement groupé pour 2 mois…" class="w-full px-4 py-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-200/60 bg-white/40">
+        <button onclick="this.closest('.fixed').remove()" class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-200/60 transition">Annuler</button>
+        <button onclick="savePaiement()" class="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white rounded-2xl text-sm font-semibold shadow-lg shadow-teal-600/25 transition active:scale-95">Encaisser & Reçu</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  filterPaiementEleves(eleveId);
+  updatePaiementSituation();
+}
+
+function filterPaiementEleves(preselectId){
+  const classeFiltre = document.getElementById('p-classe-filter')?.value || '';
+  const eleveSelect = document.getElementById('p-eleve');
+  if(!eleveSelect) return;
+  const valeurActuelle = preselectId || eleveSelect.value;
+  const liste = DATA.eleves.filter(e => e.anneeScolaire === ANNEE_SCOLAIRE_ACTIVE && (!classeFiltre || eleveAppartientClasse(e,classeFiltre)));
+  eleveSelect.innerHTML = `
+    <option value="">Sélectionner…</option>
+    ${liste.map(e=>`<option value="${e.id}" ${valeurActuelle===e.id?'selected':''}>${capitalizeStr(e.prenom)} ${toUpperCaseStr(e.nom)} (${e.matricule})</option>`).join('')}
+  `;
+  if(liste.length===0){
+    eleveSelect.innerHTML = `<option value="">Aucun élève trouvé</option>`;
+  }
+  updatePaiementSituation();
+}
+
+function updatePaiementSituation(){
+  const eleveId = document.getElementById('p-eleve')?.value;
+  const cat = document.getElementById('p-categorie')?.value;
+  const situationEl = document.getElementById('p-situation');
+  const dueField = document.getElementById('p-due-field');
+  const moisContainer = document.getElementById('p-mois-container');
+
+  if(moisContainer){
+    if(cat === 'Cantine' || cat === 'Goûter'){
+      moisContainer.style.display = 'block';
+    } else {
+      moisContainer.style.display = 'none';
+      document.querySelectorAll('.cb-mois').forEach(cb => cb.checked = false);
+    }
+  }
+
+  if(!eleveId || !situationEl) { if(situationEl) situationEl.innerHTML=''; return; }
+  const e = DATA.eleves.find(x=>x.id===eleveId);
+
+  if(cat === 'Scolarité'){
+    const due = scolariteDue(e);
+    const paye = scolaritePayee(eleveId, e.anneeScolaire);
+    const reste = Math.max(due-paye,0);
+    if(due === 0){
+      situationEl.innerHTML = `Aucune scolarité due définie. Vous pouvez en indiquer une ci-dessous.`;
+      dueField.style.display = 'block';
+    } else {
+      situationEl.innerHTML = `Scolarité — Dû : <b class="font-mono">${formatFCFA(due)}</b> · Payé : <b class="font-mono text-emerald-600">${formatFCFA(paye)}</b> · Reste : <b class="font-mono ${reste>0?'text-rose-600':'text-emerald-600'}">${formatFCFA(reste)}</b>`;
+      dueField.style.display = 'none';
+    }
+  } else if(cat === 'Cantine' || cat === 'Goûter') {
+    const dejaVerse = payeParCategorie(eleveId, cat);
+    situationEl.innerHTML = `Abonnement mensuel (${cat.toLowerCase()}) — Total déjà versé à ce jour (${ANNEE_SCOLAIRE_ACTIVE}) : <b class="font-mono text-emerald-600">${formatFCFA(dejaVerse)}</b>`;
+    dueField.style.display = 'none';
+  } else {
+    const dejaVerse = payeParCategorie(eleveId, cat);
+    situationEl.innerHTML = dejaVerse > 0
+      ? `${cat} — déjà versé (${ANNEE_SCOLAIRE_ACTIVE}) : <b class="font-mono text-emerald-600">${formatFCFA(dejaVerse)}</b>`
+      : `${cat} — paiement libre, aucun montant dû annuel.`;
+    dueField.style.display = 'none';
+  }
+}
+
+function savePaiement(){
+  const snapshot = snapshotData();
+  // Compatible avec cette version : si une fonction de clôture existe,
+  // on l'utilise ; sinon l'encaissement continue normalement.
+  if(typeof caisseClotureeAujourdHui === 'function' && caisseClotureeAujourdHui()){ showToast('La caisse du jour est clôturée. Impossible d’enregistrer un nouveau paiement.', 'error'); return; }
+  const eleveId = document.getElementById('p-eleve').value;
+  const categorie = document.getElementById('p-categorie').value;
+  const montantRaw = document.getElementById('p-montant')?.value ?? '';
+  const montant = Number(montantRaw);
+  if(!eleveId || montantRaw.trim()==='' || !Number.isFinite(montant) || montant<=0){
+    document.getElementById('paiement-error').innerHTML = `<div class="mb-4 p-3 bg-rose-50 text-rose-700 rounded-2xl text-xs font-semibold">Élève et montant (positif) sont requis.</div>`;
+    showToast("Veuillez sélectionner un élève et un montant valide.", "error");
+    return;
+  }
+  const e = DATA.eleves.find(x=>x.id===eleveId);
+  if(!e){ showToast('Élève introuvable.', 'error'); return; }
+  if(categorie === 'Scolarité'){
+    const dueInput = document.getElementById('p-due').value;
+    if(dueInput !== ''){
+      const dueValue=Number(dueInput);
+      if(!Number.isFinite(dueValue) || dueValue<0){ showToast('Le montant dû doit être un nombre positif ou nul.', 'error'); return; }
+      if(scolariteDue(e) === 0) e.scolariteDue = dueValue;
+    }
+    const due=scolariteDue(e);
+    const dejaPaye=scolaritePayee(e.id,e.anneeScolaire);
+    const nouveauTotal=dejaPaye+montant;
+    if(due>0 && nouveauTotal>due){
+      const depassement=nouveauTotal-due;
+      if(!confirm(`Ce paiement dépasse la scolarité due de ${formatFCFA(depassement)}.\n\nDû : ${formatFCFA(due)}\nDéjà payé : ${formatFCFA(dejaPaye)}\nNouveau paiement : ${formatFCFA(montant)}\nTotal après paiement : ${formatFCFA(nouveauTotal)}\n\nVoulez-vous enregistrer cet excédent comme avance ?`)) return;
+    }
+  }
+
+  let motifSaisi = document.getElementById('p-motif').value.trim();
+  const moisCoches = Array.from(document.querySelectorAll('.cb-mois:checked')).map(cb => cb.value);
+
+  if((categorie === 'Cantine' || categorie === 'Goûter') && moisCoches.length > 0){
+    const strMois = 'Mois : ' + moisCoches.join(', ');
+    motifSaisi = motifSaisi ? `${strMois} (${motifSaisi})` : strMois;
+  }
+
+  const numero = `${DATA.ecole.prefixeRecu||'REC'}-${String(DATA.prochainNumeroRecu++).padStart(6,'0')}`;
+  const paiement = {
+    id: uid(), numero, eleveId, categorie,
+    montant, mode: document.getElementById('p-mode').value,
+    motif: motifSaisi,
+    anneeScolaire: e.anneeScolaire,
+    date: new Date().toISOString(), annule: false,
+  };
+  DATA.paiements.push(paiement);
+  rebuildPaymentIndex();
+
+  if(categorie === 'Scolarité'){
+    verifierEtInscrireAutomatiquement(e);
+  }
+
+  if(!save()){ restoreSnapshot(snapshot); showToast('Paiement non enregistré : la sauvegarde a échoué.', 'error'); return; }
+  fermerDerniereModal();
+  showToast(`Paiement de ${formatFCFA(montant)} encaissé avec succès !`);
+  renderPage();
+  printRecu(paiement.id);
+}
+
+function annulerPaiement(id){
+  const motif = prompt("Motif d'annulation (obligatoire) :");
+  if(!motif || !motif.trim()) return;
+  const p = DATA.paiements.find(x=>x.id===id);
+  if(!p || p.annule) return;
+  const snapshot = snapshotData();
+  p.annule = true; p.motifAnnulation = motif.trim(); p.annuleLe = new Date().toISOString();
+  rebuildPaymentIndex();
+  enregistrerJournal('Paiement annulé', `${p.numero} — ${formatFCFA(p.montant)} — ${p.motifAnnulation}`);
+  if(!save()){
+    restoreSnapshot(snapshot);
+    showToast('Annulation non enregistrée : la sauvegarde a échoué.', 'error');
+    return;
+  }
+  showToast("Le paiement a été annulé.", "error");
+  renderPage();
+}
+
+function printRecu(paiementId){
+  const p = DATA.paiements.find(x=>x.id===paiementId);
+  if(!p){ showToast('Reçu introuvable.', 'error'); return; }
+
+  const e = DATA.eleves.find(x=>x.id===p.eleveId);
+  const estScolarite = p.categorie === 'Scolarité';
+  const anneeRecu = p.anneeScolaire || e?.anneeScolaire || ANNEE_SCOLAIRE_ACTIVE;
+  const due = estScolarite ? scolariteDue(e||{}) : null;
+  const paye = estScolarite ? scolaritePayee(p.eleveId, anneeRecu) : null;
+  const reste = (estScolarite && due>0) ? Math.max(due-paye,0) : null;
+  const logoHtml = DATA.ecole.logo ? `<img src="${DATA.ecole.logo}" style="max-height:60px;max-width:140px;object-fit:contain;margin-bottom:8px;display:block;margin-left:auto;margin-right:auto;">` : '';
+
+  const contenu = `
+    <div class="receipt">
+      <div class="school-head">
+        ${logoHtml}
+        <h2>${escapeHTML(DATA.ecole.nom)}</h2>
+        <p>${escapeHTML(DATA.ecole.adresse||'')}</p>
+        <p>${escapeHTML([DATA.ecole.telephone,DATA.ecole.email].filter(Boolean).join(' · '))}</p>
+      </div>
+      <div class="receipt-title">
+        <div>REÇU DE PAIEMENT</div>
+        <strong>${escapeHTML(p.numero||'')}</strong>
+        ${p.annule ? `<div class="cancelled">ANNULÉ — ${escapeHTML(p.motifAnnulation||'')}</div>` : ''}
+      </div>
+      <table>
+        <tr><td>Année scolaire</td><td><b>${escapeHTML(anneeRecu)}</b></td></tr>
+        <tr><td>Date</td><td>${escapeHTML(new Date(p.date).toLocaleString('fr-FR'))}</td></tr>
+        <tr><td>Élève</td><td>${e ? escapeHTML(capitalizeStr(e.prenom)+' '+toUpperCaseStr(e.nom)) : '—'}</td></tr>
+        <tr><td>Matricule</td><td class="mono">${escapeHTML(e?.matricule||'—')}</td></tr>
+        <tr><td>Classe</td><td>${escapeHTML(e?.classe||'—')}</td></tr>
+        <tr><td>Catégorie</td><td>${escapeHTML(p.categorie||'')}</td></tr>
+        ${p.motif ? `<tr><td>Note / Période</td><td>${escapeHTML(p.motif)}</td></tr>` : ''}
+        <tr><td>Mode de paiement</td><td>${escapeHTML(p.mode||'')}</td></tr>
+      </table>
+      <div class="amounts">
+        <div><span>Montant versé</span><strong>${formatFCFA(p.montant)}</strong></div>
+        ${reste!==null ? `<div class="remaining"><span>Montant restant</span><span>${formatFCFA(reste)}</span></div>` : ''}
+      </div>
+      <div class="signatures">
+        <div>Caissier<br><br>_______________</div>
+        <div>Signature et cachet<br><br>_______________</div>
+      </div>
+    </div>`;
+
+  // Impression dans une fenêtre dédiée : cela évite les conflits avec le layout
+  // de l'application principale et empêche les pages blanches à l'impression.
+  const w = window.open('', '_blank', 'width=500,height=750');
+  if(!w){
+    showToast('Impossible d’ouvrir la fenêtre d’impression. Autorisez les fenêtres pop-up pour ce site.', 'error');
+    return;
+  }
+
+  w.document.open();
+  w.document.write(`<!doctype html>
+<html lang="fr"><head><meta charset="UTF-8"><title>Reçu ${escapeHTML(p.numero||'')}</title>
+<style>
+  @page { size: auto; margin: 10mm; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; padding:0; background:#fff; color:#111; }
+  body { font-family:Arial,Helvetica,sans-serif; padding:10px; }
+  .receipt { width:100%; max-width:400px; margin:0 auto; }
+  .school-head { text-align:center; border-bottom:1px dashed #bbb; padding-bottom:14px; margin-bottom:14px; }
+  .school-head h2 { margin:0; font-size:18px; }
+  .school-head p { font-size:12px; color:#666; margin:4px 0 0; }
+  .receipt-title { text-align:center; margin-bottom:14px; }
+  .receipt-title > div:first-child { font-size:11px; color:#666; letter-spacing:.04em; }
+  .receipt-title strong { display:block; font-family:monospace; font-size:16px; color:#0A5D5C; margin-top:3px; }
+  .cancelled { color:#D5382E !important; font-weight:700; font-size:12px !important; margin-top:5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:14px; }
+  td { padding:4px 0; vertical-align:top; }
+  td:first-child { color:#666; padding-right:10px; }
+  td:last-child { text-align:right; }
+  .mono { font-family:monospace; }
+  .amounts { border-top:1px dashed #bbb; padding-top:11px; }
+  .amounts > div { display:flex; justify-content:space-between; gap:15px; }
+  .amounts strong { font-size:16px; }
+  .remaining { font-size:13px; color:#666; margin-top:5px; }
+  .signatures { display:flex; justify-content:space-between; gap:30px; margin-top:48px; font-size:11px; color:#666; }
+  .signatures > div:last-child { text-align:right; }
+  @media print { body { padding:0; } .receipt { max-width:none; } }
+</style></head><body>${contenu}
+<script>
+  window.addEventListener('load', function(){
+    setTimeout(function(){ window.print(); }, 150);
+  });
+  window.addEventListener('afterprint', function(){
+    setTimeout(function(){ window.close(); }, 150);
+  });
+<\/script></body></html>`);
+  w.document.close();
+}
+
+/* Reçus */
+let recuSearch = '';
+
+function pageRecus(){
+  const rows = DATA.paiements.filter(p=>{
+    if(p.anneeScolaire !== ANNEE_SCOLAIRE_ACTIVE) return false;
+    const e = DATA.eleves.find(x=>x.id===p.eleveId);
+    const dateFr = new Date(p.date).toLocaleDateString('fr-FR');
+    const hay = `${p.numero} ${e ? e.nom + ' ' + e.prenom + ' ' + e.matricule : ''} ${p.date} ${dateFr} ${p.categorie} ${p.mode}`;
+    return (!recuSearch || rechercheIntelligente(recuSearch, hay));
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+
+  return `
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Recherche de Reçus</h1>
+      <p class="text-sm text-slate-500 mt-1">Année scolaire <span class="text-teal-600 font-semibold">${ANNEE_SCOLAIRE_ACTIVE}</span></p>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="liquid-glass p-4 rounded-3xl mb-6 flex gap-3 shadow-sm">
+      <div class="flex-1 max-w-sm relative">
+        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </span>
+        <input id="recu-search-input" placeholder="Recherche intelligente (reçu, élève, date…)" value="${recuSearch}" oninput="handleSearchInput(this,'recu')" class="w-full pl-10 pr-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="liquid-glass rounded-3xl overflow-hidden shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-200/40 border-b border-slate-200/60 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-4 px-6">Reçu</th>
+              <th class="py-4 px-6">Élève</th>
+              <th class="py-4 px-6">Date</th>
+              <th class="py-4 px-6 text-right">Montant</th>
+              <th class="py-4 px-6 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/40 text-sm text-slate-700">
+            ${rows.length===0?`<tr><td colspan="5" class="text-center py-12 text-slate-400">Aucun reçu trouvé.</td></tr>`:
+              rows.map(p=>{
+                const e = DATA.eleves.find(x=>x.id===p.eleveId);
+                return `
+                  <tr class="hover:bg-white/60 transition duration-150 ${p.annule?'opacity-50':''}">
+                    <td class="py-4 px-6 font-mono text-xs font-semibold text-slate-500">${p.numero}</td>
+                    <td class="py-4 px-6 font-bold text-slate-900">${e ? capitalizeStr(e.prenom)+' '+toUpperCaseStr(e.nom) : '—'}</td>
+                    <td class="py-4 px-6 text-xs text-slate-500">${new Date(p.date).toLocaleDateString('fr-FR')}</td>
+                    <td class="py-4 px-6 text-right font-mono text-xs font-bold text-emerald-600">${formatFCFA(p.montant)}</td>
+                    <td class="py-4 px-6 text-right">
+                      <button onclick="printRecu('${p.id}')" title="Imprimer le reçu" class="p-2 bg-white/80 hover:bg-teal-50 hover:text-teal-600 text-slate-600 rounded-xl transition shadow-sm active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* Paramètres */
+
+/* ===== V2 modules ===== */
+function pageImpayes(){
+ const rows=DATA.eleves.filter(e=>e.anneeScolaire===ANNEE_SCOLAIRE_ACTIVE&&e.statut!=='archive').map(e=>{const due=scolariteDue(e),pay=scolaritePayee(e.id,e.anneeScolaire);return {...e,due,pay,reste:Math.max(due-pay,0)}}).filter(e=>e.reste>0).sort((a,b)=>b.reste-a.reste);
+ const total=rows.reduce((s,e)=>s+e.reste,0);
+ return `<div class="space-y-6"><div class="flex justify-between items-center"><div><h1 class="text-2xl font-bold text-slate-900">Impayés</h1><p class="text-sm text-slate-500 mt-1">Suivi des soldes — ${ANNEE_SCOLAIRE_ACTIVE}</p></div><button onclick="imprimerImpayes()" class="px-4 py-3 bg-white/80 rounded-2xl shadow-sm font-semibold">🖨 Imprimer</button></div><div class="grid md:grid-cols-3 gap-4"><div class="liquid-glass p-5 rounded-3xl"><div class="text-xs text-slate-500">Élèves concernés</div><div class="text-3xl font-extrabold mt-1">${rows.length}</div></div><div class="liquid-glass p-5 rounded-3xl"><div class="text-xs text-slate-500">Montant restant</div><div class="text-2xl font-extrabold mt-1 text-rose-600">${formatFCFA(total)}</div></div><div class="liquid-glass p-5 rounded-3xl"><div class="text-xs text-slate-500">Recouvrement</div><div class="text-2xl font-extrabold mt-1">${(()=>{const d=DATA.eleves.filter(e=>e.anneeScolaire===ANNEE_SCOLAIRE_ACTIVE).reduce((s,e)=>s+scolariteDue(e),0);return d?Math.round((d-total)/d*100):100})()}%</div></div></div><div class="liquid-glass rounded-3xl overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-50/80"><tr><th class="text-left p-4">Élève</th><th class="text-left p-4">Classe</th><th class="text-right p-4">Dû</th><th class="text-right p-4">Payé</th><th class="text-right p-4">Reste</th><th></th></tr></thead><tbody>${rows.map(e=>`<tr class="border-t border-slate-100"><td class="p-4 font-semibold">${escapeHTML(e.nom+' '+e.prenom)}</td><td class="p-4">${escapeHTML(e.classe||'—')}</td><td class="p-4 text-right">${formatFCFA(e.due)}</td><td class="p-4 text-right text-emerald-600">${formatFCFA(e.pay)}</td><td class="p-4 text-right font-bold text-rose-600">${formatFCFA(e.reste)}</td><td class="p-4 text-right"><button onclick="openPaiementModalFor('${e.id}')" class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700 font-semibold">Encaisser</button></td></tr>`).join('')||'<tr><td colspan="6" class="p-10 text-center text-slate-400">Aucun impayé.</td></tr>'}</tbody></table></div></div></div>`;
+}
+function imprimerImpayes(){const rows=DATA.eleves.filter(e=>e.anneeScolaire===ANNEE_SCOLAIRE_ACTIVE).map(e=>({e,reste:Math.max(scolariteDue(e)-scolaritePayee(e.id,e.anneeScolaire),0)})).filter(x=>x.reste>0);const w=window.open('','_blank');if(!w)return;w.document.write(`<html><head><title>Impayés</title><style>body{font-family:Arial;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:8px}</style></head><body><h1>${escapeHTML(DATA.ecole.nom)}</h1><h2>Impayés ${ANNEE_SCOLAIRE_ACTIVE}</h2><table><tr><th>Élève</th><th>Classe</th><th>Reste</th></tr>${rows.map(x=>`<tr><td>${escapeHTML(x.e.nom+' '+x.e.prenom)}</td><td>${escapeHTML(x.e.classe||'')}</td><td>${formatFCFA(x.reste)}</td></tr>`).join('')}</table><script>window.print()<\\/script></body></html>`);w.document.close();}
+
+let notesClasseFiltre='';
+let notesPeriodeFiltre='Trimestre 1';
+
+function systemeNotationParDefaut(classe){
+  const c=normaliserTexte(classe||'');
+  if(/petite section|moyenne section|grande section|maternelle|ps|ms|gs/.test(c)) return 'maternelle';
+  if(/cp|ce1|ce2|primaire|cm1|cm2/.test(c)) return 'primaire';
+  return 'secondaire';
+}
+function getSystemeNotation(classe){
+  const classeId=getClasseId(classe);
+  const typeId = classeId ? DATA.typeParClasse?.[classeId] : DATA.typeParClasse?.[classe];
+  const type = DATA.typesClasses?.find(t=>t.id===typeId);
+  if(type?.systeme) return type.systeme;
+  return DATA.notationParClasse?.[classe] || systemeNotationParDefaut(classe);
+}
+function getSystemeNotationEleve(e){
+  if(e?.systemeNotation && ['maternelle','primaire','secondaire'].includes(e.systemeNotation)) return e.systemeNotation;
+  const typeId=e?.typeClasseId || (e?.classeId ? DATA.typeParClasse?.[e.classeId] : DATA.typeParClasse?.[e?.classe]);
+  const type=DATA.typesClasses?.find(t=>t.id===typeId);
+  return type?.systeme || getSystemeNotation(e?.classe||'');
+}
+function getSystemeNotationNote(note,e){
+  if(note?.systemeNotation) return note.systemeNotation;
+  return getSystemeNotationEleve(e);
+}
+function libelleSystemeNotation(s){
+  return s==='maternelle'?'Maternelle — compétences':s==='primaire'?'Primaire — notes /10':'Secondaire — notes /20 + coefficients';
+}
+function getCoefficient(matiere){
+  const n=Number(DATA.coefficients?.[matiere]);
+  return Number.isFinite(n) && n>0 ? n : 1;
+}
+function appreciationNote(note, systeme){
+  if(note===null || note===undefined || Number.isNaN(Number(note))) return 'Non évalué';
+  const n=Number(note);
+  if(systeme==='primaire'){
+    if(n>=8.5) return 'Excellent — Très bonne maîtrise';
+    if(n>=7) return 'Très satisfaisant — Bonne maîtrise';
+    if(n>=5) return 'Satisfaisant — Maîtrise en cours';
+    if(n>=3) return 'À renforcer — Des progrès sont attendus';
+    return 'Insuffisant — Accompagnement nécessaire';
+  }
+  if(n>=16) return 'Excellent — Très bon niveau';
+  if(n>=14) return 'Très bien — Bon niveau';
+  if(n>=12) return 'Bien — Niveau satisfaisant';
+  if(n>=10) return 'Passable — Peut encore progresser';
+  return 'Insuffisant — Travail à renforcer';
+}
+function getNote(eleveId,matiere,periode,annee=null){
+  const e=DATA.eleves.find(x=>x.id===eleveId);
+  const targetYear=annee || e?.anneeScolaire || ANNEE_SCOLAIRE_ACTIVE;
+  return DATA.notes.find(n=>n.eleveId===eleveId&&n.matiere===matiere&&n.periode===periode&&n.anneeScolaire===targetYear);
+}
+function moyenneNotesEleve(eleveId, periode, systeme=null, annee=null){
+  const e=DATA.eleves.find(x=>x.id===eleveId);
+  const targetYear=annee || e?.anneeScolaire || ANNEE_SCOLAIRE_ACTIVE;
+  systeme=systeme||getSystemeNotationEleve(e);
+  if(systeme==='maternelle') return null;
+  const ns=DATA.notes.filter(n=>n.eleveId===eleveId&&n.anneeScolaire===targetYear&&n.periode===periode&&Number.isFinite(Number(n.note)));
+  if(!ns.length) return null;
+  if(systeme==='secondaire'){
+    let total=0, poids=0;
+    ns.forEach(n=>{const c=getCoefficient(n.matiere); total+=Number(n.note)*c; poids+=c;});
+    return poids?total/poids:null;
+  }
+  return ns.reduce((s,n)=>s+Number(n.note),0)/ns.length;
+}
+function moyenneMatiereAnnuelle(eleveId,matiere,systeme){
+  const vals=['Trimestre 1','Trimestre 2','Trimestre 3'].map(p=>getNote(eleveId,matiere,p)?.note).filter(v=>v!==undefined&&v!==null&&v!=='').map(Number);
+  if(!vals.length) return null;
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+function moyenneAnnuelleEleve(eleveId,systeme){
+  if(systeme==='maternelle') return null;
+  const per=['Trimestre 1','Trimestre 2','Trimestre 3'].map(p=>moyenneNotesEleve(eleveId,p,systeme)).filter(v=>v!==null);
+  if(!per.length) return null;
+  return per.reduce((a,b)=>a+b,0)/per.length;
+}
+function evaluationMaternelle(eleveId,matiere,periode){
+  return getNote(eleveId,matiere,periode)?.evaluation || '';
+}
+function optionsEvaluationMaternelle(selected){
+  return ['Acquis','En cours d’acquisition','Non acquis','Non évalué'].map(v=>`<option value="${v}" ${selected===v?'selected':''}>${v}</option>`).join('');
+}
+
+function getMatieres(){
+  return Array.isArray(DATA.matieres) ? DATA.matieres.filter(Boolean) : [];
+}
+
+function pageNotes(){
+  const classe=notesClasseFiltre||DATA.classes[0]||'', periode=notesPeriodeFiltre;
+  const matieres=getMatieres();
+  const systeme=getSystemeNotation(classe);
+  const es=DATA.eleves.filter(e=>e.anneeScolaire===ANNEE_SCOLAIRE_ACTIVE&&eleveAppartientClasse(e,classe)&&e.statut!=='archive');
+  const max=systeme==='maternelle'?'Compétences':systeme==='primaire'?'Notes /10':'Notes /20';
+  const inputs=es.map(e=>{
+    const avg=moyenneNotesEleve(e.id,periode,systeme);
+    return `<tr class="border-t border-slate-100">
+      <td class="p-4 font-semibold whitespace-nowrap">${escapeHTML(e.nom+' '+e.prenom)}</td>
+      ${matieres.map(m=>{
+        const n=getNote(e.id,m,periode);
+        if(systeme==='maternelle'){
+          return `<td class="p-2"><select onchange="setEvaluation('${e.id}',${JSON.stringify(m)},${JSON.stringify(periode)},this.value)" class="w-44 px-2 py-2 border border-slate-200 rounded-xl text-xs bg-white">${optionsEvaluationMaternelle(n?.evaluation||'Non évalué')}</select></td>`;
+        }
+        return `<td class="p-2"><input type="number" min="0" max="${systeme==='primaire'?10:20}" step="0.25" value="${n?.note??''}" onchange="setNote('${e.id}',this.value,${JSON.stringify(m)},${JSON.stringify(periode)},'${systeme}')" class="w-20 px-2 py-2 border border-slate-200 rounded-xl text-center"></td>`;
+      }).join('')}
+      <td class="p-3 font-bold">${systeme==='maternelle'?'—':(avg===null?'—':avg.toFixed(2)+'/'+(systeme==='primaire'?10:20))}</td>
+      <td class="p-3"><button onclick="imprimerBulletin('${e.id}')" class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700 font-semibold">Bulletin</button></td>
+    </tr>`;
+  }).join('');
+  return `<div class="space-y-6">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div><h1 class="text-2xl font-bold">Notes & Bulletins</h1><p class="text-sm text-slate-500 mt-1">${libelleSystemeNotation(systeme)} — ${ANNEE_SCOLAIRE_ACTIVE}</p></div>
+      <div class="flex gap-2 flex-wrap">
+        <select onchange="notesClasseFiltre=this.value;renderPage()" class="px-4 py-3 bg-white/80 border border-slate-200 rounded-2xl">${DATA.classes.map(c=>`<option ${c===classe?'selected':''}>${escapeHTML(c)}</option>`).join('')}</select>
+        <select onchange="notesPeriodeFiltre=this.value;renderPage()" class="px-4 py-3 bg-white/80 border border-slate-200 rounded-2xl"><option ${periode==='Trimestre 1'?'selected':''}>Trimestre 1</option><option ${periode==='Trimestre 2'?'selected':''}>Trimestre 2</option><option ${periode==='Trimestre 3'?'selected':''}>Trimestre 3</option></select>
+      </div>
+    </div>
+    <div class="liquid-glass p-5 rounded-3xl">
+      <div class="mb-4 flex flex-wrap gap-3 text-xs">
+        <span class="px-3 py-2 rounded-xl bg-slate-100 font-semibold">${max}</span>
+        ${systeme==='maternelle'?'<span class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700">Pas de moyenne chiffrée</span>':systeme==='primaire'?'<span class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700">Moyenne simple</span>':'<span class="px-3 py-2 rounded-xl bg-purple-50 text-purple-700">Moyennes pondérées par coefficients</span>'}
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-50/80"><tr><th class="text-left p-4">Élève</th>${matieres.map(m=>`<th class="p-3">${escapeHTML(m)}${systeme==='secondaire'?`<div class="text-[10px] text-slate-400">Coef. ${getCoefficient(m)}</div>`:''}</th>`).join('')}<th class="p-3">${systeme==='maternelle'?'Moyenne':'Moyenne'}</th><th></th></tr></thead><tbody>${lignesOuVide(es,matieres,periode,systeme)}</tbody></table></div>
+    </div>
+  </div>`;
+}
+function lignesOuVide(es,matieres,periode,systeme){
+  const rows=es.map(e=>{
+    const avg=moyenneNotesEleve(e.id,periode,systeme);
+    return `<tr class="border-t border-slate-100"><td class="p-4 font-semibold whitespace-nowrap">${escapeHTML(e.nom+' '+e.prenom)}</td>${matieres.map(m=>{
+      const n=getNote(e.id,m,periode);
+      if(systeme==='maternelle') return `<td class="p-2"><select onchange="setEvaluation('${e.id}',${JSON.stringify(m)},${JSON.stringify(periode)},this.value)" class="w-44 px-2 py-2 border border-slate-200 rounded-xl text-xs bg-white">${optionsEvaluationMaternelle(n?.evaluation||'Non évalué')}</select></td>`;
+      return `<td class="p-2"><input type="number" min="0" max="${systeme==='primaire'?10:20}" step="0.25" value="${n?.note??''}" onchange="setNote('${e.id}',this.value,${JSON.stringify(m)},${JSON.stringify(periode)},'${systeme}')" class="w-20 px-2 py-2 border border-slate-200 rounded-xl text-center"></td>`;
+    }).join('')}<td class="p-3 font-bold">${systeme==='maternelle'?'—':avg===null?'—':avg.toFixed(2)+'/'+(systeme==='primaire'?10:20)}</td><td class="p-3"><button onclick="imprimerBulletin('${e.id}')" class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700 font-semibold">Bulletin</button></td></tr>`;
+  }).join('');
+  return rows||`<tr><td colspan="${matieres.length+3}" class="p-10 text-center text-slate-400">Aucun élève.</td></tr>`;
+}
+function setNote(eleveId,val,mat,per,systeme='secondaire'){
+  const note=Number(val), max=systeme==='primaire'?10:20;
+  if(val!==''&&(note<0||note>max||Number.isNaN(note))){showToast(`Note entre 0 et ${max}.`,'error');return;}
+  const snapshot=snapshotData();
+  let x=getNote(eleveId,mat,per);
+  if(val===''){if(x) DATA.notes=DATA.notes.filter(n=>n!==x);}
+  else {if(!x){x={id:uid(),eleveId,matiere:mat,periode:per,anneeScolaire:DATA.eleves.find(e=>e.id===eleveId)?.anneeScolaire || ANNEE_SCOLAIRE_ACTIVE,systemeNotation:systeme,typeClasseId:DATA.eleves.find(e=>e.id===eleveId)?.typeClasseId,note};DATA.notes.push(x);}else{x.note=note;delete x.evaluation;}}
+  enregistrerJournal('Note enregistrée',mat+' — '+(val===''?'supprimée':note+'/'+max));
+  if(!save()){restoreSnapshot(snapshot);showToast('Note non enregistrée : la sauvegarde a échoué.','error');return;}
+  showToast('Note enregistrée.');
+}
+function setEvaluation(eleveId,mat,per,evaluation){
+  const snapshot=snapshotData();
+  let x=getNote(eleveId,mat,per);
+  if(!x){x={id:uid(),eleveId,matiere:mat,periode:per,anneeScolaire:DATA.eleves.find(e=>e.id===eleveId)?.anneeScolaire || ANNEE_SCOLAIRE_ACTIVE,systemeNotation:'maternelle',typeClasseId:DATA.eleves.find(e=>e.id===eleveId)?.typeClasseId,evaluation};DATA.notes.push(x);}
+  else {x.evaluation=evaluation;delete x.note;}
+  enregistrerJournal('Évaluation maternelle enregistrée',mat+' — '+evaluation);
+  if(!save()){restoreSnapshot(snapshot);showToast('Évaluation non enregistrée : la sauvegarde a échoué.','error');return;}
+  showToast('Évaluation enregistrée.');
+}
+function imprimerBulletin(eleveId){
+  const e=DATA.eleves.find(x=>x.id===eleveId); if(!e)return;
+  const matieres=getMatieres(), periodes=['Trimestre 1','Trimestre 2','Trimestre 3'], systeme=getSystemeNotationEleve(e);
+  const w=window.open('','_blank'); if(!w)return;
+  const max=systeme==='primaire'?10:20;
+  let table='', conclusion='';
+  if(systeme==='maternelle'){
+    table=`<table><tr><th>Matière / Domaine</th>${periodes.map(p=>`<th>${p}</th>`).join('')}</tr>${matieres.map(m=>`<tr><td>${escapeHTML(m)}</td>${periodes.map(p=>`<td>${escapeHTML(evaluationMaternelle(e.id,m,p)||'Non évalué')}</td>`).join('')}</tr>`).join('')}</table>`;
+    conclusion='<div class="notice">Bulletin basé sur l’évaluation par compétences. <b>Pas de moyenne chiffrée.</b></div>';
+  } else {
+    const lignes=matieres.map(m=>{const vals=periodes.map(p=>getNote(e.id,m,p)?.note);const avg=moyenneMatiereAnnuelle(e.id,m,systeme);return {m,vals,avg};});
+    const avgs=periodes.map(p=>moyenneNotesEleve(e.id,p,systeme)), annuel=moyenneAnnuelleEleve(e.id,systeme);
+    table=`<table><tr><th>Matière</th>${periodes.map(p=>`<th>${p} /${max}</th>`).join('')}<th>Moyenne annuelle /${max}</th>${systeme==='secondaire'?'<th>Coef.</th>':''}</tr>${lignes.map(x=>`<tr><td>${escapeHTML(x.m)}</td>${x.vals.map(v=>`<td>${v===undefined?'—':Number(v).toFixed(2)}</td>`).join('')}<td><b>${x.avg===null?'—':x.avg.toFixed(2)}</b></td>${systeme==='secondaire'?`<td>${getCoefficient(x.m)}</td>`:''}</tr>`).join('')}<tr class="total"><th>Moyenne trimestrielle</th>${avgs.map(v=>`<th>${v===null?'—':v.toFixed(2)}</th>`).join('')}<th>${annuel===null?'—':annuel.toFixed(2)}</th>${systeme==='secondaire'?'<th>—</th>':''}</tr></table>`;
+    conclusion=annuel===null?'':`<div class="notice"><b>Moyenne annuelle :</b> ${annuel.toFixed(2)}/${max} — ${appreciationNote(annuel,systeme)}</div>`;
+  }
+  w.document.write(`<html><head><title>Bulletin - ${escapeHTML(e.nom+' '+e.prenom)}</title><style>body{font-family:Arial;padding:30px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #bbb;padding:8px;text-align:center}td:first-child,th:first-child{text-align:left}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:20px}.foot{margin-top:45px;display:flex;justify-content:space-between}.small{font-size:12px;color:#555}.notice{margin-top:20px;padding:12px;border:1px solid #bbb;background:#f7f7f7}.total{background:#f0f0f0}</style></head><body><h1>${escapeHTML(DATA.ecole.nom)}</h1><div class="small" style="text-align:center">${escapeHTML(DATA.ecole.adresse||'')} · ${escapeHTML(DATA.ecole.telephone||'')}</div><h2>BULLETIN SCOLAIRE — ${escapeHTML(ANNEE_SCOLAIRE_ACTIVE)}</h2><div class="meta"><div><b>Élève :</b> ${escapeHTML(e.nom+' '+e.prenom)}</div><div><b>Matricule :</b> ${escapeHTML(e.matricule||'')}</div><div><b>Classe :</b> ${escapeHTML(e.classe||'')}</div><div><b>Système :</b> ${escapeHTML(libelleSystemeNotation(systeme))}</div></div>${table}${conclusion}<div class="foot"><div>Signature du parent</div><div>Signature de l'administration</div></div><script>window.addEventListener('load',function(){setTimeout(function(){window.print();},250);});window.addEventListener('afterprint',function(){setTimeout(function(){window.close();},250);});<\/script></body></html>`);w.document.close();
+}
+
+function pageAdmin(){const users=DATA.utilisateurs||[],logs=DATA.journal||[],matieres=getMatieres();return `<div class="space-y-6"><div><h1 class="text-2xl font-bold">Administration</h1><p class="text-sm text-slate-500 mt-1">Utilisateurs et journal d'activité</p></div><div class="grid lg:grid-cols-2 gap-6"><div class="liquid-glass p-6 rounded-3xl"><div class="flex justify-between mb-4"><h3 class="font-bold">Matières</h3><button onclick="ajouterMatiere()" class="px-3 py-2 rounded-xl bg-teal-600 text-white">+ Ajouter</button></div>${matieres.map(m=>`<div class="p-3 rounded-2xl bg-white/50 mb-2 flex justify-between items-center"><span>${escapeHTML(m)}</span><button onclick="supprimerMatiere('${escapeHTML(m)}')" class="text-rose-600 text-xs font-semibold">Retirer</button></div>`).join('')||'<div class="text-slate-400">Aucune matière.</div>'}</div><div class="liquid-glass p-6 rounded-3xl"><div class="flex justify-between mb-4"><h3 class="font-bold">Utilisateurs</h3><button onclick="ajouterUtilisateur()" class="px-3 py-2 rounded-xl bg-teal-600 text-white">+ Ajouter</button></div>${users.map(u=>`<div class="p-3 rounded-2xl bg-white/50 mb-2"><b>${escapeHTML(u.nom)}</b><div class="text-xs text-slate-500">${escapeHTML(u.role)} · ${u.actif?'Actif':'Inactif'}</div></div>`).join('')}</div><div class="liquid-glass p-6 rounded-3xl"><h3 class="font-bold mb-4">Journal d'activité</h3><div class="max-h-96 overflow-auto">${logs.slice(0,100).map(l=>`<div class="p-3 rounded-2xl bg-white/50 mb-2"><b>${escapeHTML(l.action)}</b><div class="text-xs text-slate-500">${escapeHTML(l.details||'')} · ${escapeHTML((l.date||'').slice(0,16).replace('T',' '))}</div></div>`).join('')||'<div class="text-slate-400">Aucune activité.</div>'}</div></div></div></div>`;}
+function ajouterUtilisateur(){const nom=prompt('Nom de l’utilisateur :');if(!nom)return;const role=prompt('Rôle :','Secrétaire')||'Secrétaire';DATA.utilisateurs.push({id:uid(),nom:nom.trim(),role,actif:true});enregistrerJournal('Utilisateur ajouté',nom.trim());save();renderPage();showToast('Utilisateur ajouté.');}
+function ajouterMatiere(){const m=prompt('Nom de la matière :');if(!m)return;const nom=m.trim();if(!nom)return;if(getMatieres().some(x=>x.toLowerCase()===nom.toLowerCase())){showToast('Cette matière existe déjà.','error');return;}DATA.matieres.push(nom);enregistrerJournal('Matière ajoutée',nom);save();renderPage();showToast('Matière ajoutée.');}
+function supprimerMatiere(m){
+  const utilisee=DATA.notes.some(n=>n.matiere===m);
+  if(utilisee){showToast('Cette matière possède déjà des notes : elle ne peut pas être supprimée.','error');return;}
+  if(!confirm(`Retirer la matière « ${m} » de la liste ?`))return;
+  DATA.matieres=DATA.matieres.filter(x=>x!==m); enregistrerJournal('Matière retirée',m); save(); renderPage(); showToast('Matière retirée.');
+}
+
+
+function ouvrirDossierEleve(eleveId){
+  const e=DATA.eleves.find(x=>x.id===eleveId); if(!e)return;
+
+  // Le dossier peut être ouvert même si le module de présence n'a encore
+  // aucune donnée. On calcule les compteurs quand les données existent.
+  const abs = Array.isArray(DATA.presences)
+    ? DATA.presences.filter(p =>
+        p.eleveId === e.id &&
+        p.anneeScolaire === e.anneeScolaire &&
+        (p.statut === 'absent' || p.type === 'absence')
+      ).length
+    : 0;
+
+  const ret = Array.isArray(DATA.presences)
+    ? DATA.presences.filter(p =>
+        p.eleveId === e.id &&
+        p.anneeScolaire === e.anneeScolaire &&
+        (p.statut === 'retard' || p.type === 'retard')
+      ).length
+    : 0;
+
+  const paiements=DATA.paiements.filter(p=>p.eleveId===e.id&&p.anneeScolaire===e.anneeScolaire&&!p.annule).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const systemeEleve=getSystemeNotationEleve(e); const avg1=moyenneNotesEleve(e.id,'Trimestre 1',systemeEleve,e.anneeScolaire), avg2=moyenneNotesEleve(e.id,'Trimestre 2',systemeEleve,e.anneeScolaire), avg3=moyenneNotesEleve(e.id,'Trimestre 3',systemeEleve,e.anneeScolaire);
+  const overlay=document.createElement('div'); overlay.className='fixed inset-0 bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto';
+  overlay.innerHTML=`<div class="liquid-glass rounded-3xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto"><div class="sticky top-0 z-10 flex justify-between items-center px-6 py-5 border-b border-slate-200/60 bg-white/90"><div><h3 class="font-bold text-lg">Dossier élève</h3><p class="text-xs text-slate-500">${escapeHTML(e.matricule||'')} · ${escapeHTML(ANNEE_SCOLAIRE_ACTIVE)}</p></div><button onclick="this.closest('.fixed').remove()" class="text-slate-500 text-2xl">×</button></div><div class="p-6 space-y-5">
+  <div class="grid md:grid-cols-3 gap-4"><div class="liquid-glass p-5 rounded-3xl md:col-span-2"><h4 class="font-bold mb-4">Identité</h4><div class="grid sm:grid-cols-2 gap-3 text-sm"><div><span class="text-slate-400">Nom</span><div class="font-semibold">${escapeHTML(e.nom)}</div></div><div><span class="text-slate-400">Prénom</span><div class="font-semibold">${escapeHTML(e.prenom)}</div></div><div><span class="text-slate-400">Naissance</span><div>${escapeHTML(e.dateNaissance||'—')} · ${escapeHTML(e.lieuNaissance||'—')}</div></div><div><span class="text-slate-400">Genre</span><div>${escapeHTML(e.genre||'—')}</div></div><div><span class="text-slate-400">Classe</span><div>${escapeHTML(e.classe||'—')}</div></div><div><span class="text-slate-400">Statut</span><div>${statutBadge(e.statut)}</div></div><div><span class="text-slate-400">Parent / tuteur</span><div>${escapeHTML(e.parent||e.nomParent||'—')}</div></div><div><span class="text-slate-400">Téléphone</span><div>${escapeHTML(e.telephoneParent||e.telephone||'—')}</div></div></div></div><div class="liquid-glass p-5 rounded-3xl"><h4 class="font-bold mb-3">Actions</h4><div class="space-y-2"><button onclick="imprimerCarteScolaire('${e.id}')" class="w-full px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-semibold">🪪 Carte scolaire</button><button onclick="imprimerBulletin('${e.id}')" class="w-full px-3 py-2 rounded-xl bg-teal-50 text-teal-700 font-semibold">📄 Bulletin</button><button onclick="printFicheIndividuelle('${e.id}')" class="w-full px-3 py-2 rounded-xl bg-blue-50 text-blue-700 font-semibold">🖨 Fiche</button></div></div></div>
+  <div class="grid md:grid-cols-4 gap-4"><div class="liquid-glass p-4 rounded-2xl"><span class="text-xs text-slate-500">Scolarité payée</span><div class="font-extrabold text-emerald-600">${formatFCFA(scolaritePayee(e.id,e.anneeScolaire))}</div></div><div class="liquid-glass p-4 rounded-2xl"><span class="text-xs text-slate-500">Reste</span><div class="font-extrabold text-rose-600">${formatFCFA(Math.max(0,scolariteDue(e)-scolaritePayee(e.id,e.anneeScolaire)))}</div></div><div class="liquid-glass p-4 rounded-2xl"><span class="text-xs text-slate-500">Absences</span><div class="font-extrabold">${abs}</div></div><div class="liquid-glass p-4 rounded-2xl"><span class="text-xs text-slate-500">Retards</span><div class="font-extrabold">${ret}</div></div></div>
+  <div class="grid lg:grid-cols-2 gap-5"><div class="liquid-glass p-5 rounded-3xl"><h4 class="font-bold mb-3">Paiements</h4>${paiements.map(p=>`<div class="flex justify-between p-3 bg-white/50 rounded-xl mb-2"><div><b>${escapeHTML(p.categorie||'Scolarité')}</b><div class="text-xs text-slate-400">${escapeHTML((p.date||'').slice(0,10))}</div></div><b class="text-emerald-600">${formatFCFA(p.montant)}</b></div>`).join('')||'<div class="text-slate-400">Aucun paiement.</div>'}</div><div class="liquid-glass p-5 rounded-3xl"><h4 class="font-bold mb-3">Moyennes</h4>${[['Trimestre 1',avg1],['Trimestre 2',avg2],['Trimestre 3',avg3]].map(x=>`<div class="flex justify-between p-3 bg-white/50 rounded-xl mb-2"><span>${x[0]}</span><b>${x[1]===null?'—':x[1].toFixed(2)+(systemeEleve==='primaire'?'/10':systemeEleve==='secondaire'?'/20':'')}</b></div>`).join('')}</div></div></div></div>`;
+  document.body.appendChild(overlay);
+}
+function imprimerCarteScolaire(eleveId){
+  const e=DATA.eleves.find(x=>x.id===eleveId); if(!e)return;
+  const w=window.open('','_blank'); if(!w)return;
+  const photo=getPhotoSrc(e);
+  w.document.write(`<html><head><title>Carte scolaire - ${escapeHTML(e.nom+' '+e.prenom)}</title><style>body{font-family:Arial;background:#eee;padding:30px}.card{width:500px;max-width:92vw;margin:30px auto;background:white;border-radius:18px;border:1px solid #bbb;overflow:hidden;box-shadow:0 8px 30px #0002}.head{background:#0f766e;color:#fff;padding:18px}.body{display:flex;gap:18px;padding:20px}.photo{width:110px;height:135px;border:1px solid #ccc;border-radius:10px;object-fit:cover}.placeholder{width:110px;height:135px;border:1px solid #ccc;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#999}.info{font-size:14px;line-height:1.8}.foot{padding:12px 20px;background:#f5f5f5;font-size:11px;display:flex;justify-content:space-between}@media print{body{background:#fff;padding:0}.card{box-shadow:none;margin:0}}</style></head><body><div class="card"><div class="head"><strong>${escapeHTML(DATA.ecole.nom)}</strong><div>${escapeHTML(DATA.ecole.adresse||'')}</div><div>CARTE D'IDENTITÉ SCOLAIRE — ${escapeHTML(ANNEE_SCOLAIRE_ACTIVE)}</div></div><div class="body">${photo?`<img class="photo" src="${escapeHTML(photo)}">`:'<div class="placeholder">PHOTO</div>'}<div class="info"><b>${escapeHTML(e.nom+' '+e.prenom)}</b><br>Matricule : ${escapeHTML(e.matricule||'—')}<br>Classe : ${escapeHTML(e.classe||'—')}<br>Né(e) le : ${escapeHTML(e.dateNaissance||'—')}<br>À : ${escapeHTML(e.lieuNaissance||'—')}<br>Statut : ${escapeHTML(e.statut||'—')}</div></div><div class="foot"><span>Signature / cachet de l'école</span><span>${escapeHTML(DATA.ecole.telephone||'')}</span></div></div><script>window.print()<\/script></body></html>`); w.document.close();
+}
+
+function pageParametres(){
+  return `
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Paramètres de l'École</h1>
+      <p class="text-sm text-slate-500 mt-1">Configuration générale, années scolaires, classes et données</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
+      <!-- Gestion des Années -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm">
+        <h3 class="font-bold text-slate-900 text-base mb-2">Gestion des Années Scolaires</h3>
+        <p class="text-xs text-slate-500 mb-4">Ajoutez une nouvelle année (ex: 2025-2026) pour gérer les réinscriptions.</p>
+        <div class="flex gap-2 mb-4">
+          <input id="pe-nouvelle-annee" placeholder="ex: 2025-2026" class="flex-1 px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <button onclick="ajouterNouvelleAnnee()" class="bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold transition shadow-md shadow-teal-600/20 active:scale-95">+ Ajouter</button>
+        </div>
+        <div class="text-xs text-slate-600">Années gérées : <b class="text-slate-900">${DATA.anneesScolaires.join(', ')}</b></div>
+      </div>
+
+      <!-- Informations École & Logo -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm">
+        <h3 class="font-bold text-slate-900 text-base mb-4">Informations & Logo</h3>
+        
+        <div class="flex items-center gap-4 mb-5">
+          <div class="w-16 h-16 rounded-2xl border border-dashed border-slate-300 bg-white/50 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+            ${DATA.ecole.logo ? `<img src="${DATA.ecole.logo}" class="w-full h-full object-contain">` : '<span class="text-[10px] text-slate-400">Aucun logo</span>'}
+          </div>
+          <div>
+            <label class="inline-flex items-center px-4 py-2 bg-white/80 hover:bg-white text-slate-700 rounded-2xl text-xs font-semibold cursor-pointer transition shadow-sm active:scale-95">
+              📷 Choisir un logo
+              <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(this.files[0])">
+            </label>
+            ${DATA.ecole.logo ? `<button onclick="supprimerLogo()" class="ml-2 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-2xl text-xs font-semibold transition">Supprimer</button>` : ''}
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nom de l'école</label>
+            <input id="pe-nom" value="${DATA.ecole.nom}" class="w-full px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Adresse</label>
+            <input id="pe-adresse" value="${DATA.ecole.adresse}" class="w-full px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Téléphone</label>
+              <input id="pe-tel" value="${DATA.ecole.telephone}" class="w-full px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Email</label>
+              <input id="pe-email" value="${DATA.ecole.email}" class="w-full px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Préfixe reçu</label>
+            <input id="pe-prefixe" value="${DATA.ecole.prefixeRecu}" class="w-32 px-4 py-2.5 bg-white/70 border border-slate-200/80 rounded-2xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div class="flex items-center gap-3 pt-2">
+            <button onclick="saveParametres()" class="bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold transition shadow-md shadow-teal-600/20 active:scale-95">Enregistrer</button>
+            <span id="params-saved" class="text-xs font-semibold text-emerald-600"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classes -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm lg:col-span-2">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base mb-1">Classes</h3>
+            <p class="text-xs text-slate-500">Chaque classe peut appartenir à l'une des 3 catégories. Le groupe est facultatif : une classe peut rester « sans groupe ».</p>
+          </div>
+          <button onclick="ajouterClasseDepuisFormulaire()" class="bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-md shadow-teal-600/20 active:scale-95">+ Ajouter la classe</button>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-3 mb-5 p-4 bg-white/50 rounded-2xl border border-slate-200/60">
+          ${DATA.typesClasses.map((t,i)=>`<label class="text-xs font-semibold text-slate-600">Catégorie ${i+1}<input id="pe-type-${i}" value="${escapeHTML(t.nom)}" class="mt-1 w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></label>`).join('')}
+          <div class="md:col-span-3 flex justify-end"><button onclick="enregistrerTypesClasses()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800">Enregistrer les 3 catégories</button></div>
+        </div>
+
+        <div class="grid md:grid-cols-[1.3fr_1fr_1fr_auto] gap-3 items-end p-4 rounded-2xl border border-dashed border-slate-300 bg-white/40 mb-5">
+          <label class="text-xs font-semibold text-slate-600">Nouvelle classe<input id="pe-classe-nom" placeholder="ex. CM2" class="mt-1 w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></label>
+          <label class="text-xs font-semibold text-slate-600">Type de classe<select id="pe-classe-type" class="mt-1 w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">${DATA.typesClasses.map(t=>`<option value="${escapeHTML(t.id)}">${escapeHTML(t.nom)}</option>`).join('')}</select></label>
+          <label class="text-xs font-semibold text-slate-600">Groupe (facultatif)<input id="pe-classe-groupe" placeholder="laisser vide = sans groupe" class="mt-1 w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></label>
+          <button onclick="ajouterClasseDepuisFormulaire()" class="px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50">Ajouter</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="border-b border-slate-200"><th class="text-left p-3">Classe</th><th class="text-left p-3">Type</th><th class="text-left p-3">Groupe</th><th class="text-left p-3">Ordre de progression</th><th class="text-right p-3">Action</th></tr></thead>
+            <tbody>
+              ${DATA.classes.map(c=>{
+                const cid=getClasseId(c);
+                const typeId=(cid ? DATA.typeParClasse[cid] : DATA.typeParClasse[c]) || DATA.typesClasses[0].id;
+                const group=(cid ? DATA.groupeParClasse[cid] : DATA.groupeParClasse[c]) || '';
+                const ordre=Number((cid ? DATA.ordreClasse[cid] : DATA.ordreClasse[c]) || DATA.classes.indexOf(c)+1);
+                return `<tr class="border-b border-slate-100"><td class="p-3 font-semibold">${escapeHTML(c)}</td><td class="p-3"><select onchange='changerTypeClasse(${JSON.stringify(c)},this.value)' class="px-3 py-2 rounded-xl border border-slate-200 bg-white">${DATA.typesClasses.map(t=>`<option value="${escapeHTML(t.id)}" ${t.id===typeId?'selected':''}>${escapeHTML(t.nom)}</option>`).join('')}</select></td><td class="p-3"><input value="${escapeHTML(group)}" placeholder="Sans groupe" onchange='changerGroupeClasse(${JSON.stringify(c)},this.value)' class="w-full min-w-[150px] px-3 py-2 rounded-xl border border-slate-200 bg-white"></td><td class="p-3"><input type="number" min="1" step="1" value="${ordre}" onchange='changerOrdreClasse(${JSON.stringify(c)},this.value)' class="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-white"></td><td class="p-3 text-right"><button onclick='supprimerClasse(${JSON.stringify(c)})' class="px-3 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-semibold hover:bg-rose-100">Supprimer</button></td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Catégories de paiement -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm">
+        <h3 class="font-bold text-slate-900 text-base mb-2">Catégories de paiement</h3>
+        <p class="text-xs text-slate-500 mb-4">Une catégorie par ligne.</p>
+        <textarea id="pe-categories" rows="5" class="w-full p-3 bg-white/70 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 mb-4">${DATA.categories.join('\n')}</textarea>
+        <button onclick="saveCategories()" class="bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold transition shadow-md shadow-teal-600/20 active:scale-95">Enregistrer les catégories</button>
+      </div>
+
+      <!-- Systèmes de notation -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm lg:col-span-2">
+        <h3 class="font-bold text-slate-900 text-base mb-2">Systèmes de notation par type</h3>
+        <p class="text-xs text-slate-500 mb-4">Le système de notation est lié au type de classe. Toutes les classes d’un même type utilisent automatiquement son système.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="border-b border-slate-200"><th class="text-left p-3">Type</th><th class="text-left p-3">Système de notation</th><th class="text-left p-3">Description</th></tr></thead>
+            <tbody>
+              ${DATA.typesClasses.map(t=>{const s=t.systeme||'primaire';return `<tr class="border-b border-slate-100"><td class="p-3 font-semibold">${escapeHTML(t.nom)}</td><td class="p-3"><select onchange="setSystemeType(${JSON.stringify(t.id)},this.value)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="maternelle" ${s==='maternelle'?'selected':''}>Maternelle</option><option value="primaire" ${s==='primaire'?'selected':''}>Primaire</option><option value="secondaire" ${s==='secondaire'?'selected':''}>Secondaire</option></select></td><td class="p-3 text-slate-500">${s==='maternelle'?'Acquis / En cours d’acquisition / Non acquis / Non évalué — sans moyenne chiffrée':s==='primaire'?'Notes /10 — moyenne simple — T1, T2, T3 — moyenne annuelle':'Notes /20 — coefficients — moyennes pondérées — moyenne annuelle'}</td></tr>`}).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${DATA.typesClasses.some(t=>(t.systeme||'')==='secondaire')?`<div class="mt-5 pt-5 border-t border-slate-200"><h4 class="font-semibold mb-2">Coefficients des matières du secondaire</h4><p class="text-xs text-slate-500 mb-3">Ces valeurs sont utilisées par toutes les classes dont le type utilise la notation secondaire.</p><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${getMatieres().map(m=>`<label class="text-xs font-semibold text-slate-600">${escapeHTML(m)}<input type="number" min="0.5" step="0.5" value="${getCoefficient(m)}" onchange="setCoefficient(${JSON.stringify(m)},this.value)" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></label>`).join('')}</div></div>`:''}
+      </div>
+
+      <!-- Sauvegarde -->
+      <div class="liquid-glass liquid-glass-hover p-6 rounded-3xl shadow-sm lg:col-span-2">
+        <h3 class="font-bold text-slate-900 text-base mb-2">Sauvegarde & Restauration</h3>
+        <p class="text-xs text-slate-500 mb-4">Exportez vos données au format JSON ou importez une sauvegarde existante.</p>
+        <div class="flex gap-3 flex-wrap">
+          <button onclick="exportData()" class="px-5 py-2.5 bg-white/80 hover:bg-white text-slate-700 rounded-2xl text-sm font-semibold transition shadow-sm active:scale-95">⬇ Exporter les données</button>
+          <button onclick="document.getElementById('import-file').click()" class="px-5 py-2.5 bg-white/80 hover:bg-white text-slate-700 rounded-2xl text-sm font-semibold transition shadow-sm active:scale-95">⬆ Importer une sauvegarde</button>
+          <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(this.files[0])">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function handleLogoUpload(file){
+  if(!file) return;
+  if(file.size > 2 * 1024 * 1024){
+    showToast("L'image est trop lourde (maximum 2 Mo).", "error");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const snapshot=snapshotData();
+    DATA.ecole.logo = e.target.result;
+    if(!save()){ restoreSnapshot(snapshot); return; }
+    renderNav();
+    renderPage();
+    showToast("Logo mis à jour avec succès !");
+  };
+  reader.readAsDataURL(file);
+}
+
+function supprimerLogo(){
+  if(confirm("Voulez-vous supprimer le logo de l'école ?")){
+    const snapshot=snapshotData();
+    DATA.ecole.logo = '';
+    if(!save()){ restoreSnapshot(snapshot); return; }
+    renderNav();
+    renderPage();
+    showToast("Logo supprimé.");
+  }
+}
+
+function ajouterNouvelleAnnee(){
+  const input = document.getElementById('pe-nouvelle-annee');
+  const val = input.value.trim();
+  if(!val) return;
+  if(!DATA.anneesScolaires.includes(val)){
+    const snapshot=snapshotData();
+    DATA.anneesScolaires.push(val);
+    DATA.anneesScolaires.sort();
+    if(!save()){
+      restoreSnapshot(snapshot);
+      return;
+    }
+    renderNav();
+    renderPage();
+    input.value = '';
+    showToast(`Année scolaire ${val} ajoutée avec succès !`);
+  } else {
+    showToast("Cette année scolaire existe déjà.", "error");
+  }
+}
+
+function saveParametres(){
+  const snapshot=snapshotData();
+  DATA.ecole.nom = document.getElementById('pe-nom').value.trim() || 'Mon École';
+  DATA.ecole.adresse = document.getElementById('pe-adresse').value.trim();
+  DATA.ecole.telephone = document.getElementById('pe-tel').value.trim();
+  DATA.ecole.email = document.getElementById('pe-email').value.trim();
+  DATA.ecole.prefixeRecu = document.getElementById('pe-prefixe').value.trim() || 'REC';
+  if(!save()){ restoreSnapshot(snapshot); return; }
+  renderNav();
+  showToast("Paramètres enregistrés avec succès !");
+}
+
+function enregistrerTypesClasses(){
+  if(!Array.isArray(DATA.typesClasses) || DATA.typesClasses.length !== 3) return;
+  const snapshot=snapshotData();
+  DATA.typesClasses = DATA.typesClasses.map((t,i)=>({
+    id: t.id || `type${i+1}`,
+    nom: (document.getElementById(`pe-type-${i}`)?.value || '').trim() || `Catégorie ${i+1}`,
+    systeme: ['maternelle','primaire','secondaire'].includes(t.systeme) ? t.systeme : ['maternelle','primaire','secondaire'][i]
+  }));
+  if(!save()){ restoreSnapshot(snapshot); return; }
+  renderPage();
+  showToast('Les 3 catégories de classes ont été enregistrées.');
+}
+
+function ajouterClasseDepuisFormulaire(){
+  const input = document.getElementById('pe-classe-nom');
+  const nom = (input?.value || '').trim();
+  if(!nom){ showToast('Indiquez le nom de la classe.', 'error'); return; }
+  if(DATA.classes.some(c=>c.toLowerCase()===nom.toLowerCase())){ showToast('Cette classe existe déjà.', 'error'); return; }
+  const typeId = document.getElementById('pe-classe-type')?.value || DATA.typesClasses[0].id;
+  const groupe = (document.getElementById('pe-classe-groupe')?.value || '').trim();
+  const classeId = 'cls_' + uid();
+  DATA.classes.push(nom);
+  DATA.classeIds[nom] = classeId;
+  DATA.typeParClasse[classeId] = typeId;
+  DATA.groupeParClasse[classeId] = groupe;
+  const maxOrdre=Math.max(0,...DATA.classes.filter(c=>c!==nom).map(c=>Number(DATA.ordreClasse?.[getClasseId(c)] ?? DATA.ordreClasse?.[c] ?? 0)));
+  DATA.ordreClasse[classeId] = maxOrdre + 1;
+  if(!save()){ DATA.classes.pop(); delete DATA.classeIds[nom]; delete DATA.typeParClasse[classeId]; delete DATA.groupeParClasse[classeId]; /* ordre historique conservé */ showToast('Classe non enregistrée : sauvegarde impossible.', 'error'); return; }
+  renderPage();
+  showToast(`Classe « ${nom} » ajoutée.`);
+}
+
+function changerTypeClasse(classe,typeId){
+  if(!DATA.classes.includes(classe)) return;
+  if(!DATA.typesClasses.some(t=>t.id===typeId)) return;
+  const classeId=getClasseId(classe);
+  const ancien=classeId ? DATA.typeParClasse[classeId] : DATA.typeParClasse[classe];
+  if(ancien===typeId) return;
+  const notesExistantes=DATA.eleves.some(e=>eleveAppartientClasse(e,classe) && DATA.notes.some(n=>n.eleveId===e.id));
+  if(notesExistantes && !confirm(`La classe « ${classe} » possède déjà des notes. Changer de type modifiera le système de notation utilisé pour ces élèves. Continuer ?`)){
+    renderPage(); return;
+  }
+  const snapshot=snapshotData();
+  if(classeId) DATA.typeParClasse[classeId]=typeId; else DATA.typeParClasse[classe]=typeId;
+  if(!save()){ restoreSnapshot(snapshot); return; }
+  renderPage();
+}
+
+function changerOrdreClasse(classe,val){
+  if(!DATA.classes.includes(classe)) return;
+  const n=Number(val); if(!Number.isInteger(n)||n<1){showToast('L’ordre doit être un entier positif.','error');renderPage();return;}
+  const cid=getClasseId(classe); const key=cid||classe; const old=DATA.ordreClasse[key]; const snapshot=snapshotData(); DATA.ordreClasse[key]=n;
+  if(!save()){restoreSnapshot(snapshot);return;} renderPage();
+}
+
+function changerGroupeClasse(classe,groupe){
+  if(!DATA.classes.includes(classe)) return;
+  const snapshot=snapshotData();
+  const classeId=getClasseId(classe);
+  if(classeId) DATA.groupeParClasse[classeId]=(groupe||'').trim(); else DATA.groupeParClasse[classe]=(groupe||'').trim();
+  if(!save()){ restoreSnapshot(snapshot); return; }
+  renderPage();
+}
+
+function supprimerClasse(classe){
+  if(!DATA.classes.includes(classe)) return;
+  if(!confirm(`Supprimer la classe « ${classe} » ? Les élèves et leurs données historiques ne seront pas supprimés.`)) return;
+  const classeId=getClasseId(classe);
+  const anciensEleves=DATA.eleves.filter(e=>eleveAppartientClasse(e,classe)).length;
+  if(anciensEleves>0 && !confirm(`Cette classe contient ${anciensEleves} élève(s). Elle sera retirée des classes actives, mais leurs anciens dossiers resteront liés à son identifiant historique. Continuer ?`)) return;
+  const snapshot=snapshotData();
+  DATA.classes = DATA.classes.filter(c=>c!==classe);
+  if(classeId){ delete DATA.typeParClasse[classeId]; delete DATA.groupeParClasse[classeId]; /* ordre historique conservé */ }
+  else { delete DATA.typeParClasse[classe]; delete DATA.groupeParClasse[classe]; }
+  delete DATA.notationParClasse[classe];
+  if(!save()){ restoreSnapshot(snapshot); return; }
+  renderPage();
+  showToast(`Classe « ${classe} » supprimée.`);
+}
+
+function saveClasses(){
+  if(!save()) return;
+  showToast("Classes enregistrées !");
+}
+
+function saveCategories(){
+  const values = document.getElementById('pe-categories').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const uniques=[]; const seen=new Set();
+  for(const v of values){ const key=v.toLowerCase(); if(!seen.has(key)){ seen.add(key); uniques.push(v); } }
+  if(!uniques.some(v=>v.toLowerCase()==='scolarité')) uniques.unshift('Scolarité');
+  DATA.categories = uniques;
+  if(!save()) return;
+  renderPage();
+  showToast("Catégories enregistrées !");
+}
+
+function setSystemeType(typeId,systeme){
+  const type = DATA.typesClasses?.find(t=>t.id===typeId);
+  if(!type || !['maternelle','primaire','secondaire'].includes(systeme)) return;
+  const snapshot = snapshotData();
+  type.systeme = systeme;
+  if(!save()){
+    restoreSnapshot(snapshot);
+    return;
+  }
+  renderPage();
+  showToast(`Système « ${libelleSystemeNotation(systeme)} » appliqué au type « ${type.nom} ».`);
+}
+
+// Compatibilité avec les anciennes interfaces : appliquer au type de la classe.
+function setSystemeClasse(classe,systeme){
+  const classeId=getClasseId(classe);
+  const typeId = classeId ? DATA.typeParClasse?.[classeId] : DATA.typeParClasse?.[classe];
+  if(typeId) setSystemeType(typeId,systeme);
+}
+function setCoefficient(matiere,val){
+  const n=Number(val);
+  const snapshot=snapshotData();
+  DATA.coefficients[matiere]=(Number.isFinite(n)&&n>0)?n:1;
+  if(!save()){restoreSnapshot(snapshot);return;}
+  renderPage(); showToast(`Coefficient de ${matiere} mis à jour.`);
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sauvegarde_ecole_${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("Export des données réussi !");
+}
+
+function validateImportedData(data){
+  const errors=[];
+  if(!data || typeof data!=='object' || Array.isArray(data)) errors.push('racine JSON invalide');
+  const arr=(k)=>Array.isArray(data?.[k]);
+  ['eleves','paiements','classes','categories','anneesScolaires','notes','presences','depenses','matieres','typesClasses'].forEach(k=>{if(!arr(k)) errors.push(`${k} doit être un tableau`);});
+  if(!data?.ecole || typeof data.ecole!=='object' || Array.isArray(data.ecole)) errors.push('ecole invalide');
+  if(arr('classes')){
+    const seen=new Set(); data.classes.forEach((c,i)=>{if(typeof c!=='string'||!c.trim()) errors.push(`classe ${i+1} invalide`);const k=String(c).trim().toLowerCase();if(seen.has(k)) errors.push(`classe dupliquée : ${c}`);seen.add(k);});
+  }
+  if(arr('categories')){
+    const seen=new Set(); data.categories.forEach((c,i)=>{if(typeof c!=='string'||!c.trim()) errors.push(`catégorie ${i+1} invalide`);const k=String(c).trim().toLowerCase();if(seen.has(k)) errors.push(`catégorie dupliquée : ${c}`);seen.add(k);});
+    if(!data.categories.some(c=>String(c).toLowerCase()==='scolarité')) errors.push('catégorie protégée Scolarité absente');
+  }
+  if(arr('anneesScolaires') && data.anneesScolaires.some(a=>typeof a!=='string'||!/^[0-9]{4}-[0-9]{4}$/.test(a))) errors.push('année scolaire invalide');
+  if(arr('typesClasses') && data.typesClasses.length!==3) errors.push('3 types de classes attendus');
+  if(arr('typesClasses')){
+    const tids=new Set(); data.typesClasses.forEach((t,i)=>{if(!t||typeof t!=='object'||!t.id) errors.push(`type de classe ${i+1} invalide`); else if(tids.has(t.id)) errors.push(`type de classe dupliqué : ${t.id}`); else tids.add(t.id); if(t && !['maternelle','primaire','secondaire'].includes(t.systeme)) errors.push(`système de notation invalide pour ${t.id}`);});
+  }
+  const eleveIds=new Set(); const annees=new Set(data.anneesScolaires||[]); const classes=new Set(data.classes||[]); const classIds=new Set(Object.values(data.classeIds||{})); const typeIds=new Set((data.typesClasses||[]).map(t=>t.id));
+  if(data.classeIds && typeof data.classeIds!=='object') errors.push('classeIds invalide');
+  if(data.classeIds){ const seen=new Set(); Object.entries(data.classeIds).forEach(([name,id])=>{if(!classes.has(name)) errors.push(`classeId orphelin : ${name}`); if(!id||seen.has(id)) errors.push(`classeId dupliqué/invalide : ${id}`); seen.add(id);}); }
+  if(arr('eleves')) data.eleves.forEach((e,i)=>{
+    if(!e||typeof e!=='object') return errors.push(`élève ${i+1} invalide`);
+    if(!e.id || eleveIds.has(e.id)) errors.push(`ID élève dupliqué/invalide à la ligne ${i+1}`); else eleveIds.add(e.id);
+    if(!e.matricule) errors.push(`matricule manquant pour l'élève ${i+1}`);
+    if(!annees.has(e.anneeScolaire)) errors.push(`année élève inconnue : ${e.anneeScolaire}`);
+    if(!classes.has(e.classe)) errors.push(`classe élève inconnue : ${e.classe}`);
+    if(e.classeId && !classIds.has(e.classeId)) errors.push(`classeId élève inconnu : ${e.matricule||e.id}`);
+    if(e.typeClasseId && !typeIds.has(e.typeClasseId)) errors.push(`typeClasseId élève inconnu : ${e.matricule||e.id}`);
+    if(e.systemeNotation && !['maternelle','primaire','secondaire'].includes(e.systemeNotation)) errors.push(`système historique élève invalide : ${e.matricule||e.id}`);
+    if(e.scolariteDue!==undefined && (!Number.isFinite(Number(e.scolariteDue)) || Number(e.scolariteDue)<0)) errors.push(`scolarité due invalide pour ${e.matricule||i+1}`);
+  });
+  if(arr('paiements')) data.paiements.forEach((p,i)=>{
+    if(!p||typeof p!=='object') return errors.push(`paiement ${i+1} invalide`);
+    if(!p.id || !eleveIds.has(p.eleveId)) errors.push(`paiement ${i+1} : élève introuvable`);
+    if(!annees.has(p.anneeScolaire)) errors.push(`paiement ${i+1} : année inconnue`);
+    const pe=data.eleves.find(e=>e.id===p.eleveId); if(pe && pe.anneeScolaire!==p.anneeScolaire) errors.push(`paiement ${i+1} : année différente de celle de l'élève`);
+    if(!Number.isFinite(Number(p.montant)) || Number(p.montant)<=0) errors.push(`paiement ${i+1} : montant invalide`);
+    if(typeof p.categorie!=='string' || !data.categories.some(c=>c.toLowerCase()===p.categorie.toLowerCase())) errors.push(`paiement ${i+1} : catégorie inconnue`);
+  });
+  if(arr('notes')) data.notes.forEach((n,i)=>{
+    if(!n||typeof n!=='object') return errors.push(`note ${i+1} invalide`);
+    if(!eleveIds.has(n.eleveId)) errors.push(`note ${i+1} : élève introuvable`);
+    if(!annees.has(n.anneeScolaire)) errors.push(`note ${i+1} : année inconnue`);
+    const noteEleve=data.eleves.find(e=>e.id===n.eleveId); if(noteEleve && noteEleve.anneeScolaire!==n.anneeScolaire) errors.push(`note ${i+1} : année différente de celle de l'élève`);
+    const ne=data.eleves.find(e=>e.id===n.eleveId); const ns=n.systemeNotation || ne?.systemeNotation;
+    if(ns && !['maternelle','primaire','secondaire'].includes(ns)) errors.push(`note ${i+1} : système invalide`);
+    const maxNote=ns==='primaire'?10:20;
+    if(n.note!==undefined && (!Number.isFinite(Number(n.note)) || Number(n.note)<0 || Number(n.note)>maxNote)) errors.push(`note ${i+1} : valeur invalide pour ${ns||'le système'}`);
+    if(ns==='maternelle' && n.note!==undefined) errors.push(`note ${i+1} : une note chiffrée est interdite en maternelle`);
+    if(n.note===undefined && n.evaluation===undefined) errors.push(`note ${i+1} : valeur manquante`);
+  });
+  if(errors.length){ console.warn('Validation sauvegarde:',errors); return {valid:false,errors}; }
+  return {valid:true,errors:[]};
+}
+
+function importData(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const imported = JSON.parse(e.target.result);
+      const validation=validateImportedData(imported);
+      if(!validation.valid){
+        showToast('Sauvegarde refusée : '+validation.errors.slice(0,3).join(' ; '), 'error');
+        return;
+      }
+      if(!confirm('Importer ce fichier remplacera toutes les données actuelles. Une copie de sécurité des données actuelles sera conservée avant import. Continuer ?')) return;
+      const before=DATA; const beforeRaw=snapshotData();
+      try { sessionStorage.setItem('gestion_ecole_backup_avant_import', beforeRaw); } catch(err) { console.warn('Backup session impossible',err); }
+      DATA = loadDataFromObject(imported);
+      rebuildPaymentIndex();
+      if(!save()){ DATA=before; restoreSnapshot(beforeRaw); showToast('Import annulé : impossible de sauvegarder les données importées.', 'error'); return; }
+      renderNav(); renderPage();
+      showToast('Données importées avec succès !');
+    }catch(err){
+      console.error(err);
+      showToast('Fichier invalide : impossible d’importer.', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+let searchTimer = null;
+function handleSearchInput(inputEl, kind){
+  const cursorPos = inputEl.selectionStart;
+  const inputId = inputEl.id;
+  if(kind==='eleve') eleveSearch = inputEl.value;
+  else if(kind==='paiement') paiementSearch = inputEl.value;
+  else if(kind==='recu') recuSearch = inputEl.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    renderPage();
+    const restored = document.getElementById(inputId);
+    if(restored){
+      restored.focus();
+      restored.setSelectionRange(Math.min(cursorPos, restored.value.length), Math.min(cursorPos, restored.value.length));
+    }
+  }, 120);
+}
+
+/* Démarrage */
+(async()=>{ await migrateLegacyPhotos(); await preloadPhotos(); renderNav(); renderPage(); })();
+</script>
+</body>
+</html>
